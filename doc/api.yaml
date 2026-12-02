@@ -123,55 +123,55 @@ paths:
       operationId: listCatalog
       security: []
       parameters:
-        - { name: page, in: query, schema: { type: integer, minimum: 0, default: 0 } }
-        - { name: size, in: query, schema: { type: integer, minimum: 1, maximum: 500, default: 10 } }
-        - { name: category, in: query, schema: { type: string } }
-        - { name: brand, in: query, schema: { type: string } }
-        - { name: model, in: query, schema: { type: string } }
-        - { name: condition, in: query, schema: { type: string } }
-        - { name: minPrice, in: query, schema: { type: number, minimum: 0 } }
-        - { name: maxPrice, in: query, schema: { type: number, minimum: 0 } }
-        - { name: search, in: query, schema: { type: string } }
+        - {name: page, in: query, schema: {type: integer, minimum: 0, default: 0}}
+        - {name: size, in: query, schema: {type: integer, minimum: 1, maximum: 500, default: 10}}
+        - {name: category, in: query, schema: {type: string}}
+        - {name: brand, in: query, schema: {type: string}}
+        - {name: model, in: query, schema: {type: string}}
+        - {name: condition, in: query, schema: {type: string}}
+        - {name: minPrice, in: query, schema: {type: number, minimum: 0}}
+        - {name: maxPrice, in: query, schema: {type: number, minimum: 0}}
+        - {name: search, in: query, schema: {type: string}}
       responses:
         '200':
           description: Published items
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/CatalogPage' }
+              schema: {$ref: '#/components/schemas/CatalogPage'}
     post:
       tags: [Catalog]
       summary: Create a seller catalog item
       operationId: createCatalogItem
       parameters:
-        - { name: published, in: query, schema: { type: boolean, default: true } }
+        - {name: published, in: query, schema: {type: boolean, default: true}}
       requestBody:
         required: true
         content:
           multipart/form-data:
-            schema: { $ref: '#/components/schemas/CatalogInput' }
+            schema: {$ref: '#/components/schemas/CatalogInput'}
       responses:
         '201':
           description: Created item
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/CatalogItem' }
+              schema: {$ref: '#/components/schemas/CatalogItem'}
   /v1/catalog/mine:
     get:
       tags: [Catalog]
       summary: List the authenticated seller's catalog items
       operationId: listMyCatalog
       parameters:
-        - { name: page, in: query, schema: { type: integer, minimum: 0, default: 0 } }
-        - { name: size, in: query, schema: { type: integer, minimum: 1, maximum: 500, default: 10 } }
+        - {name: page, in: query, schema: {type: integer, minimum: 0, default: 0}}
+        - {name: size, in: query, schema: {type: integer, minimum: 1, maximum: 500, default: 10}}
       responses:
         '200':
           description: Seller items
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/CatalogPage' }
+              schema: {$ref: '#/components/schemas/CatalogPage'}
   /v1/catalog/{id}:
     parameters:
-      - { name: id, in: path, required: true, schema: { type: string } }
+      - {name: id, in: path, required: true, schema: {type: string}}
     get:
       tags: [Catalog]
       summary: Get a published catalog item without authentication
@@ -182,8 +182,8 @@ paths:
           description: Published item
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/CatalogItem' }
-        '404': { description: Item not found or not published }
+              schema: {$ref: '#/components/schemas/CatalogItem'}
+        '404': {description: Item not found or not published}
     patch:
       tags: [Catalog]
       summary: Update the authenticated seller's item, appending uploaded images
@@ -192,13 +192,13 @@ paths:
         required: true
         content:
           multipart/form-data:
-            schema: { $ref: '#/components/schemas/CatalogInput' }
+            schema: {$ref: '#/components/schemas/CatalogInput'}
       responses:
         '200':
           description: Updated item
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/CatalogItem' }
+              schema: {$ref: '#/components/schemas/CatalogItem'}
   /v1/catalog/{itemId}/contact-unlocks/free:
     post:
       tags: [Catalog]
@@ -206,17 +206,17 @@ paths:
       description: Available only to authenticated researchers when ENABLE_CONTACT_PAYMENT=false. Paid catalog contact unlocks are not yet implemented.
       operationId: unlockCatalogContactFree
       parameters:
-        - { name: itemId, in: path, required: true, schema: { type: string } }
+        - {name: itemId, in: path, required: true, schema: {type: string}}
       responses:
-        '204': { description: Contact unlocked }
-        '404': { description: Item not found or unavailable }
+        '204': {description: Contact unlocked}
+        '404': {description: Item not found or unavailable}
   /v1/catalog/{itemId}/contact-unlocks/me:
     get:
       tags: [Catalog]
       summary: Retrieve an authenticated researcher's unlocked catalog seller contact
       operationId: getCatalogSellerContact
       parameters:
-        - { name: itemId, in: path, required: true, schema: { type: string } }
+        - {name: itemId, in: path, required: true, schema: {type: string}}
       responses:
         '200':
           description: Unlocked contact
@@ -225,13 +225,13 @@ paths:
               schema:
                 type: object
                 properties:
-                  name: { type: string }
-                  phone_number: { type: string }
-                  email: { type: string }
-        '404': { description: Contact unavailable }
+                  name: {type: string}
+                  phone_number: {type: string}
+                  email: {type: string}
+        '404': {description: Contact unavailable}
   /v1/catalog/{itemId}/purchase-reports:
     parameters:
-      - { name: itemId, in: path, required: true, schema: { type: string } }
+      - {name: itemId, in: path, required: true, schema: {type: string}}
     post:
       tags: [Catalog]
       summary: An authenticated researcher reports an external purchase
@@ -242,7 +242,7 @@ paths:
           description: Purchase report
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/CatalogPurchaseReport' }
+              schema: {$ref: '#/components/schemas/CatalogPurchaseReport'}
     get:
       tags: [Catalog]
       summary: List purchase reports for an item owned by the authenticated seller
@@ -252,36 +252,36 @@ paths:
           description: Purchase reports
           content:
             application/json:
-              schema: { type: array, items: { $ref: '#/components/schemas/CatalogPurchaseReport' } }
+              schema: {type: array, items: {$ref: '#/components/schemas/CatalogPurchaseReport'}}
   /v1/catalog/{itemId}/purchase-reports/{reportId}:
     patch:
       tags: [Catalog]
       summary: Confirm or dismiss a purchase report as the seller
       operationId: decideCatalogPurchaseReport
       parameters:
-        - { name: itemId, in: path, required: true, schema: { type: string } }
-        - { name: reportId, in: path, required: true, schema: { type: string } }
-        - { name: decision, in: query, required: true, schema: { type: string, enum: [CONFIRMED, DISMISSED] } }
+        - {name: itemId, in: path, required: true, schema: {type: string}}
+        - {name: reportId, in: path, required: true, schema: {type: string}}
+        - {name: decision, in: query, required: true, schema: {type: string, enum: [CONFIRMED, DISMISSED]}}
       responses:
         '200':
           description: Reviewed report
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/CatalogPurchaseReport' }
+              schema: {$ref: '#/components/schemas/CatalogPurchaseReport'}
   /v1/catalog/{id}/status:
     patch:
       tags: [Catalog]
       summary: Publish, suspend, or mark the seller's item as sold
       operationId: updateCatalogItemStatus
       parameters:
-        - { name: id, in: path, required: true, schema: { type: string } }
-        - { name: status, in: query, required: true, schema: { type: string, enum: [PUBLISHED, SUSPENDED, SATISFIED] } }
+        - {name: id, in: path, required: true, schema: {type: string}}
+        - {name: status, in: query, required: true, schema: {type: string, enum: [PUBLISHED, SUSPENDED, SATISFIED]}}
       responses:
         '200':
           description: Updated item
           content:
             application/json:
-              schema: { $ref: '#/components/schemas/CatalogItem' }
+              schema: {$ref: '#/components/schemas/CatalogItem'}
   /:
     get:
       operationId: addViewControllers
@@ -1832,52 +1832,52 @@ components:
     CatalogPurchaseReport:
       type: object
       properties:
-        id: { type: string }
-        item_id: { type: string }
-        status: { type: string, enum: [PENDING, CONFIRMED, DISMISSED] }
-        created_at: { type: string, format: date-time }
+        id: {type: string}
+        item_id: {type: string}
+        status: {type: string, enum: [PENDING, CONFIRMED, DISMISSED]}
+        created_at: {type: string, format: date-time}
     CatalogInput:
       type: object
       required: [name, carBrand, carModel, carYear, partCategory, condition, price, description]
       properties:
-        name: { type: string, maxLength: 255 }
-        carBrand: { type: string, maxLength: 255 }
-        carModel: { type: string, maxLength: 255 }
-        carYear: { type: integer, minimum: 1900, maximum: 2100 }
-        partCategory: { type: string }
-        condition: { type: string }
-        price: { type: number, exclusiveMinimum: 0 }
-        description: { type: string, maxLength: 1000 }
+        name: {type: string, maxLength: 255}
+        carBrand: {type: string, maxLength: 255}
+        carModel: {type: string, maxLength: 255}
+        carYear: {type: integer, minimum: 1900, maximum: 2100}
+        partCategory: {type: string}
+        condition: {type: string}
+        price: {type: number, exclusiveMinimum: 0}
+        description: {type: string, maxLength: 1000}
         images:
           type: array
-          items: { type: string, format: binary }
+          items: {type: string, format: binary}
     CatalogItem:
       type: object
       properties:
-        id: { type: string }
-        name: { type: string }
-        car_brand: { type: string }
-        car_model: { type: string }
-        car_year: { type: integer }
-        part_category: { type: string }
-        condition: { type: string }
-        price: { type: number }
-        description: { type: string }
-        image_urls: { type: array, items: { type: string, format: uri } }
-        status: { type: string }
-        seller_id: { type: string }
-        seller_name: { type: string }
-        seller_verified: { type: boolean }
-        created_at: { type: string, format: date-time }
-        updated_at: { type: string, format: date-time }
+        id: {type: string}
+        name: {type: string}
+        car_brand: {type: string}
+        car_model: {type: string}
+        car_year: {type: integer}
+        part_category: {type: string}
+        condition: {type: string}
+        price: {type: number}
+        description: {type: string}
+        image_urls: {type: array, items: {type: string, format: uri}}
+        status: {type: string}
+        seller_id: {type: string}
+        seller_name: {type: string}
+        seller_verified: {type: boolean}
+        created_at: {type: string, format: date-time}
+        updated_at: {type: string, format: date-time}
     CatalogPage:
       type: object
       properties:
-        content: { type: array, items: { $ref: '#/components/schemas/CatalogItem' } }
-        total_elements: { type: integer, format: int64 }
-        total_pages: { type: integer }
-        number: { type: integer }
-        size: { type: integer }
+        content: {type: array, items: {$ref: '#/components/schemas/CatalogItem'}}
+        total_elements: {type: integer, format: int64}
+        total_pages: {type: integer}
+        number: {type: integer}
+        size: {type: integer}
     Dummy:
       type: object
       required: [id, description]
@@ -2367,8 +2367,7 @@ components:
     DemandUpdateRequest:
       type: object
       description: >
-        Partial demand update submitted as multipart/form-data. Omitted fields retain their
-        current values. Use the exact field names below for part properties.
+        Partial demand update submitted as multipart/form-data. Omitted fields retain their current values. Use the exact field names below for part properties.
 
       properties:
         description:
@@ -2711,8 +2710,8 @@ components:
     OfferUpdateRequest:
       type: object
       description: >
-        Partial offer update submitted as multipart/form-data. Omitted fields retain their
-        current values. Uploaded photos are added and selected existing photos are removed.
+        Partial offer update submitted as multipart/form-data. Omitted fields retain their current values. Uploaded photos are added and selected existing photos are removed.
+
       properties:
         "partInfo.price":
           type: number
