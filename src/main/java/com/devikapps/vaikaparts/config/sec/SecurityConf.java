@@ -38,11 +38,10 @@ public class SecurityConf {
   private static final String V_3_API_DOCS = "/v3/api-docs/**";
   private static final String V_3_API_DOCS_YAML = "/v3/api-docs.yaml";
   private static final String SPB_WEBHOOK = "/v1/webhooks/**";
-  private static final String SELLER_USER_ENDPOINT = "/v1/sellers/all";
+  private static final String SELLER_USER_ENDPOINT = "/sellers/all";
   private static final String CONTACT_UNLOCK_ADMIN_ENDPOINT = "/v1/admin/contact-unlocks/**";
   private static final String WEBSOCKET = "/ws/**";
   private final JwtAuthenticationFilter jwtAuthenticationFilter;
-
 
   @Bean
   public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
@@ -77,12 +76,17 @@ public class SecurityConf {
                     .permitAll()
                     .requestMatchers(WEBSOCKET)
                     .permitAll()
+                    .requestMatchers(
+                        SELLER_USER_ENDPOINT, "/v1/sellers/all", CONTACT_UNLOCK_ADMIN_ENDPOINT)
+                    .hasRole("MANAGER")
+                    .requestMatchers(GET, "/sellers/me")
+                    .authenticated()
+                    .requestMatchers(GET, "/sellers", "/sellers/*", "/v1/public/demands")
+                    .permitAll()
                     .requestMatchers(GET, "/v1/catalog/mine")
                     .authenticated()
                     .requestMatchers(GET, "/v1/catalog", "/v1/catalog/*")
                     .permitAll()
-                    .requestMatchers(SELLER_USER_ENDPOINT, CONTACT_UNLOCK_ADMIN_ENDPOINT)
-                    .hasRole("MANAGER")
                     .anyRequest()
                     .authenticated())
         .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
