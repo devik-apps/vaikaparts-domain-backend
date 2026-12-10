@@ -116,6 +116,51 @@ tags:
   - name: Notifications
     description: All about notifications
 paths:
+  /sellers:
+    get:
+      tags: [Sellers]
+      operationId: listPublicSellers
+      summary: List active sellers without authentication
+      security: []
+      parameters:
+        - {name: page, in: query, schema: {type: integer, minimum: 0, default: 0}}
+        - {name: size, in: query, schema: {type: integer, minimum: 1, maximum: 500, default: 10}}
+      responses:
+        '200':
+          description: Active seller profiles
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PublicSellerPage'}
+  /sellers/{sellerId}:
+    get:
+      tags: [Sellers]
+      operationId: getPublicSeller
+      summary: Get an active seller profile without authentication
+      security: []
+      parameters:
+        - {name: sellerId, in: path, required: true, schema: {type: string}}
+      responses:
+        '200':
+          description: Public seller profile
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PublicSeller'}
+        '404': {description: Seller not found or inactive}
+  /v1/public/demands:
+    get:
+      tags: [Demands]
+      operationId: listPublicDemands
+      summary: List published demands from newest to oldest without authentication
+      security: []
+      parameters:
+        - {name: page, in: query, schema: {type: integer, minimum: 0, default: 0}}
+        - {name: size, in: query, schema: {type: integer, minimum: 1, maximum: 500, default: 10}}
+      responses:
+        '200':
+          description: Published demands without researcher contact information
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PublicDemandPage'}
   /v1/catalog:
     get:
       tags: [Catalog]
@@ -1829,6 +1874,54 @@ components:
         maximum: 100
         default: 10
   schemas:
+    PublicSeller:
+      type: object
+      description: Public business profile of an active seller, without private contact details.
+      properties:
+        id: {type: string}
+        garage_name: {type: string}
+        profile_img_url: {type: string, format: uri}
+        city: {type: string}
+        region: {type: string}
+        arrondissement: {type: string}
+        category_list: {type: array, items: {$ref: '#/components/schemas/PartCategory'}}
+        handle_all_category: {type: boolean}
+        is_deliverying: {type: boolean}
+        is_verified: {type: boolean}
+    PublicSellerPage:
+      type: object
+      properties:
+        content: {type: array, items: {$ref: '#/components/schemas/PublicSeller'}}
+        total_elements: {type: integer, format: int64}
+        total_pages: {type: integer}
+        number: {type: integer}
+        size: {type: integer}
+    PublicDemandPart:
+      type: object
+      properties:
+        name: {type: string}
+        car_brand: {type: string}
+        car_model: {type: string}
+        car_year: {type: integer}
+        part_category: {$ref: '#/components/schemas/PartCategory'}
+        image_urls: {type: array, items: {type: string, format: uri}}
+    PublicDemand:
+      type: object
+      description: Published demand without researcher identity or contact details.
+      properties:
+        id: {type: string}
+        description: {type: string}
+        created_at: {type: string, description: Local date and time without a timezone offset, example: '2026-01-01T12:00:00'}
+        part: {$ref: '#/components/schemas/PublicDemandPart'}
+        attached_photos_urls: {type: array, items: {type: string, format: uri}}
+    PublicDemandPage:
+      type: object
+      properties:
+        content: {type: array, items: {$ref: '#/components/schemas/PublicDemand'}}
+        total_elements: {type: integer, format: int64}
+        total_pages: {type: integer}
+        number: {type: integer}
+        size: {type: integer}
     CatalogPurchaseReport:
       type: object
       properties:
