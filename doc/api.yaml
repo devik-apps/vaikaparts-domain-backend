@@ -161,6 +161,66 @@ paths:
           content:
             application/json:
               schema: {$ref: '#/components/schemas/PublicDemandPage'}
+  /v1/catalog/{itemId}/fraud-reports:
+    post:
+      tags: [Catalog]
+      operationId: reportCatalogFraud
+      parameters:
+        - {name: itemId, in: path, required: true, schema: {type: string}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CatalogFraudRequest'}
+      responses:
+        '201': {description: Report recorded}
+        '409': {description: Already reported by this buyer}
+  /v1/manager/catalog:
+    get:
+      tags: [Catalog]
+      operationId: listManagerCatalog
+      parameters:
+        - {name: page, in: query, schema: {type: integer, minimum: 0}}
+        - {name: size, in: query, schema: {type: integer, minimum: 1, maximum: 500}}
+        - {name: q, in: query, schema: {type: string}}
+        - {name: status, in: query, schema: {type: string}}
+        - {name: condition, in: query, schema: {type: string}}
+        - {name: reported, in: query, schema: {type: boolean}}
+      responses:
+        '200':
+          description: Manager catalog including unpublished items
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CatalogPage'}
+  /v1/manager/catalog/{itemId}:
+    patch:
+      tags: [Catalog]
+      operationId: updateManagerCatalogItem
+      parameters:
+        - {name: itemId, in: path, required: true, schema: {type: string}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CatalogAdminUpdate'}
+      responses:
+        '200':
+          description: Updated catalog item
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/CatalogItem'}
+  /v1/manager/catalog/{itemId}/fraud-reports:
+    get:
+      tags: [Catalog]
+      operationId: listCatalogFraudReports
+      parameters:
+        - {name: itemId, in: path, required: true, schema: {type: string}}
+      responses:
+        '200':
+          description: Reports for this item
+          content:
+            application/json:
+              schema: {type: array, items: {$ref: '#/components/schemas/CatalogFraudReport'}}
   /v1/catalog:
     get:
       tags: [Catalog]
@@ -1944,9 +2004,34 @@ components:
         images:
           type: array
           items: {type: string, format: binary}
+    CatalogFraudRequest:
+      type: object
+      required: [reason]
+      properties:
+        reason: {type: string, minLength: 1, maxLength: 1000}
+    CatalogFraudReport:
+      type: object
+      properties:
+        id: {type: string}
+        reason: {type: string}
+        created_at: {type: string, format: date-time}
+    CatalogAdminUpdate:
+      type: object
+      description: Send status alone or all item fields with optional status.
+      properties:
+        name: {type: string, maxLength: 255}
+        car_brand: {type: string, maxLength: 255}
+        car_model: {type: string, maxLength: 255}
+        car_year: {type: integer, minimum: 1900, maximum: 2100}
+        part_category: {type: string}
+        condition: {type: string}
+        price: {type: number, exclusiveMinimum: 0}
+        description: {type: string, maxLength: 1000}
+        status: {type: string, enum: [DRAFT, PUBLISHED, SATISFIED, SUSPENDED]}
     CatalogItem:
       type: object
       properties:
+        fraud_report_count: {type: integer, format: int64, description: Manager view only}
         id: {type: string}
         name: {type: string}
         car_brand: {type: string}

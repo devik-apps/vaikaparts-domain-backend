@@ -83,6 +83,8 @@ public class SecurityConf {
                     .authenticated()
                     .requestMatchers(GET, "/sellers", "/sellers/*", "/v1/public/demands")
                     .permitAll()
+                    .requestMatchers("/v1/manager/catalog", "/v1/manager/catalog/**")
+                    .hasRole("MANAGER")
                     .requestMatchers(GET, "/v1/catalog/mine")
                     .authenticated()
                     .requestMatchers(GET, "/v1/catalog", "/v1/catalog/*")

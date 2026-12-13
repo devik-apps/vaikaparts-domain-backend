@@ -55,6 +55,16 @@ class CatalogServiceTest {
   }
 
   @Test
+  void sellerCannotRepublishManagerSuspension() {
+    var item = item(PostStatus.SUSPENDED, "seller");
+    item.setManagerSuspended(true);
+    when(users.getCurrentSeller()).thenReturn(item.getSeller());
+    when(repository.findById("item")).thenReturn(Optional.of(item));
+    assertThrows(IllegalStateException.class, () -> service.status("item", PostStatus.PUBLISHED));
+    verify(repository, never()).save(any());
+  }
+
+  @Test
   void sellerCanMarkItemSold() {
     var item = item(PostStatus.PUBLISHED, "seller");
     when(users.getCurrentSeller()).thenReturn(item.getSeller());
