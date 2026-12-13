@@ -18,6 +18,8 @@ import lombok.Setter;
 @Setter
 public class JCatalogItem {
   @Id private String id;
+  @Version private long version;
+  private boolean managerSuspended;
 
   @ManyToOne(fetch = FetchType.LAZY, optional = false)
   @JoinColumn(name = "seller_id", nullable = false)

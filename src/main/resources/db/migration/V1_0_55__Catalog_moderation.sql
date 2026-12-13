@@ -1,0 +1,3 @@
+ALTER TABLE catalog_items
+    ADD COLUMN manager_suspended BOOLEAN NOT NULL DEFAULT FALSE,
+    ADD COLUMN version BIGINT NOT NULL DEFAULT 0;

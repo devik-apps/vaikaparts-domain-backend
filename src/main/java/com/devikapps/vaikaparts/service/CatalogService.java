@@ -125,6 +125,11 @@ public class CatalogService {
   }
 
   private void applyRequest(JCatalogItem item, CatalogRequest request) {
+    applyFields(item, request);
+    item.getImageKeys().addAll(uploader.apply(request.images(), "catalog/"));
+  }
+
+  static void applyFields(JCatalogItem item, CatalogRequest request) {
     item.setName(request.name().trim());
     item.setCarBrand(request.carBrand().trim());
     item.setCarModel(request.carModel().trim());
@@ -133,7 +138,6 @@ public class CatalogService {
     item.setCondition(request.condition());
     item.setPrice(request.price());
     item.setDescription(request.description().trim());
-    item.getImageKeys().addAll(uploader.apply(request.images(), "catalog/"));
   }
 
   @Transactional
@@ -142,6 +146,7 @@ public class CatalogService {
     var item = find(id);
     if (!item.getSeller().getId().equals(seller.getId()))
       throw new ResourceNotFoundException("Catalog item not found");
+    if (item.isManagerSuspended()) throw new IllegalStateException("Item suspended by a manager");
     if (status != PostStatus.PUBLISHED
         && status != PostStatus.SUSPENDED
         && status != PostStatus.SATISFIED)
@@ -157,7 +162,7 @@ public class CatalogService {
         .orElseThrow(() -> new ResourceNotFoundException("Catalog item not found"));
   }
 
-  private Pageable pagination(Integer page, Integer size) {
+  Pageable pagination(Integer page, Integer size) {
     var values = paginator.apply(page, size);
     return PageRequest.of(
         values.get("page"),
@@ -165,7 +170,7 @@ public class CatalogService {
         Sort.by(Sort.Direction.DESC, "createdAt").and(Sort.by("id")));
   }
 
-  private CatalogResponse toResponse(JCatalogItem item) {
+  CatalogResponse toResponse(JCatalogItem item) {
     var seller = item.getSeller();
     return new CatalogResponse(
         item.getId(),
