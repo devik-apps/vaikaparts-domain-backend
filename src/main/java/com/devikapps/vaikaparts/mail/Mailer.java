@@ -14,6 +14,7 @@ import java.util.List;
 import java.util.function.Consumer;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Component;
@@ -38,6 +39,7 @@ import org.springframework.stereotype.Component;
  * @see JavaMailSender
  */
 @Component
+@ConditionalOnProperty(name = "notifications.email.enabled", havingValue = "true")
 @Slf4j
 @InfraGenerated
 @RequiredArgsConstructor

@@ -2,6 +2,8 @@ server:
   port: ${PORT:8080}
 vaikaparts:
   frontend-base-url: ${VAIKAPARTS_FRONTEND_BASE_URL:https://vaikaparts.com}
+  demand-outcome-feedback:
+    reminder-delay-hours: ${DEMAND_OUTCOME_REMINDER_DELAY_HOURS:24}
 notifications:
   web-push:
     enabled: ${NOTIFICATIONS_WEB_PUSH_ENABLED:false}

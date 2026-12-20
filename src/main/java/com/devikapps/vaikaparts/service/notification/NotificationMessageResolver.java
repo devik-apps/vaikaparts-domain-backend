@@ -66,6 +66,7 @@ public class NotificationMessageResolver {
               "Nolavina ny tolotrao",
               "Your offer has been rejected");
       case CONTACT_UNLOCKED -> fallbackMessage;
+      case DEMAND_OUTCOME_FEEDBACK_REMINDER -> fallbackMessage;
       case SYSTEM_ANNOUNCEMENT -> fallbackMessage;
     };
   }
@@ -81,6 +82,7 @@ public class NotificationMessageResolver {
             case OFFER_REJECTED -> "OFFRE REFUSÉE";
             case DEMAND_CANCELED -> "DEMANDE ANNULÉE";
             case CONTACT_UNLOCKED -> "CONTACT DÉBLOQUÉ";
+            case DEMAND_OUTCOME_FEEDBACK_REMINDER -> "VOTRE PIÈCE";
             case SYSTEM_ANNOUNCEMENT -> "ANNONCE";
           };
       case MG ->
@@ -92,6 +94,7 @@ public class NotificationMessageResolver {
             case OFFER_REJECTED -> "NOLAVINA NY TOLOTRA";
             case DEMAND_CANCELED -> "NOFOANANA NY FANGATAHANA";
             case CONTACT_UNLOCKED -> "VOAVAHANA NY FIFANDRAISANA";
+            case DEMAND_OUTCOME_FEEDBACK_REMINDER -> "NY KOJAKAO";
             case SYSTEM_ANNOUNCEMENT -> "FANAMBARANA";
           };
       case EN ->
@@ -103,6 +106,7 @@ public class NotificationMessageResolver {
             case OFFER_REJECTED -> "OFFER DECLINED";
             case DEMAND_CANCELED -> "REQUEST CANCELED";
             case CONTACT_UNLOCKED -> "CONTACT UNLOCKED";
+            case DEMAND_OUTCOME_FEEDBACK_REMINDER -> "YOUR PART";
             case SYSTEM_ANNOUNCEMENT -> "ANNOUNCEMENT";
           };
     };
@@ -133,6 +137,7 @@ public class NotificationMessageResolver {
             case OFFER_REJECTED -> "Votre offre a été refusée.";
             case DEMAND_CANCELED -> "Cette demande a été annulée.";
             case CONTACT_UNLOCKED -> "Un contact a été débloqué pour cette offre.";
+            case DEMAND_OUTCOME_FEEDBACK_REMINDER -> fallbackMessage;
             case SYSTEM_ANNOUNCEMENT -> fallbackMessage;
           };
       case MG ->
@@ -144,6 +149,7 @@ public class NotificationMessageResolver {
             case OFFER_REJECTED -> "Nolavina ny tolotrao.";
             case DEMAND_CANCELED -> "Nofoanana ity fangatahana ity.";
             case CONTACT_UNLOCKED -> "Voavaha ny fifandraisana amin'ity tolotra ity.";
+            case DEMAND_OUTCOME_FEEDBACK_REMINDER -> fallbackMessage;
             case SYSTEM_ANNOUNCEMENT -> fallbackMessage;
           };
       case EN ->
@@ -155,6 +161,7 @@ public class NotificationMessageResolver {
             case OFFER_REJECTED -> "Your offer has been declined.";
             case DEMAND_CANCELED -> "This request has been canceled.";
             case CONTACT_UNLOCKED -> "A contact was unlocked for this offer.";
+            case DEMAND_OUTCOME_FEEDBACK_REMINDER -> fallbackMessage;
             case SYSTEM_ANNOUNCEMENT -> fallbackMessage;
           };
     };

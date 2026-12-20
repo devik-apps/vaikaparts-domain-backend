@@ -281,7 +281,8 @@ public class NotificationService {
   private boolean isEligibleForNotification(
       Notification notification, NotificationChannel channel) {
     return channel.getChannelType() != SMS
-        || (notification.getNotificationType() != NotificationType.DEMAND_UPDATED
+        || (notification.getNotificationType() != NotificationType.DEMAND_OUTCOME_FEEDBACK_REMINDER
+            && notification.getNotificationType() != NotificationType.DEMAND_UPDATED
             && notification.getNotificationType() != NotificationType.OFFER_REJECTED);
   }
 
@@ -366,7 +367,7 @@ public class NotificationService {
           demandService.getDemandByIdWithoutAuthFilter(requireResourceId(request));
       case OFFER_ACCEPTED, OFFER_REJECTED, OFFER_PUBLISHED, CONTACT_UNLOCKED ->
           offerService.getOfferByIdWithoutAuthFilter(requireResourceId(request));
-      case SYSTEM_ANNOUNCEMENT -> null;
+      case SYSTEM_ANNOUNCEMENT, DEMAND_OUTCOME_FEEDBACK_REMINDER -> null;
     };
   }
 
@@ -375,6 +376,7 @@ public class NotificationService {
     boolean supported =
         switch (notificationType) {
           case SYSTEM_ANNOUNCEMENT, DEMAND_CANCELED -> true;
+          case DEMAND_OUTCOME_FEEDBACK_REMINDER -> recipientUserType == UserType.RESEARCHER;
           case OFFER_PUBLISHED -> recipientUserType == UserType.RESEARCHER;
           case DEMAND_PUBLISHED, DEMAND_UPDATED, OFFER_ACCEPTED, OFFER_REJECTED ->
               recipientUserType == UserType.SELLER || recipientUserType == UserType.MANAGER;

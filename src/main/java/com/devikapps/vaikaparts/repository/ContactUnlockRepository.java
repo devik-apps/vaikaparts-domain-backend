@@ -43,4 +43,7 @@ public interface ContactUnlockRepository extends JpaRepository<JContactUnlock, S
 
   List<JContactUnlock> findByProviderAndStatusOrderByCreatedAtAsc(
       String provider, ContactUnlockStatus status);
+
+  boolean existsByBuyerIdAndOfferDemandIdAndStatus(
+      String buyerId, String demandId, ContactUnlockStatus status);
 }

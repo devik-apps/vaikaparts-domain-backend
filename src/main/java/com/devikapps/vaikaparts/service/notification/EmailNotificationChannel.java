@@ -15,6 +15,7 @@ import jakarta.mail.internet.InternetAddress;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 
 /**
  * Enabled globally through NotificationChannelsConf; user preferences are checked by the service.
@@ -24,6 +25,9 @@ import lombok.extern.slf4j.Slf4j;
 public class EmailNotificationChannel implements NotificationChannel {
   private final Mailer mailer;
   private final boolean enabled;
+
+  @Value("${vaikaparts.frontend-base-url:https://vaikaparts.com}")
+  private String frontendBaseUrl;
 
   @Override
   public void send(Notification notification) {
@@ -57,13 +61,22 @@ public class EmailNotificationChannel implements NotificationChannel {
             + forHtml(subject)
             + "</h1><p>"
             + forHtml(notification.getMessage()).replace("\n", "<br>")
-            + "</p>";
+            + "</p>"
+            + actionLink(notification);
     mailer.sendOrThrow(new Email(recipient, List.of(), List.of(), subject, html, List.of()));
     log.info(
         "[NOTIF-PIPELINE][EMAIL_ACCEPTED] notificationId={}, recipientType={} (not delivery"
             + " confirmation)",
         forJava(notification.getId()),
         notification.getRecipient().getUserType());
+  }
+
+  private String actionLink(Notification notification) {
+    if (notification.getNotificationType() != NotificationType.DEMAND_OUTCOME_FEEDBACK_REMINDER
+        || notification.getClickAction() == null
+        || !notification.getClickAction().startsWith("/")) return "";
+    var base = frontendBaseUrl == null ? "https://vaikaparts.com" : frontendBaseUrl.replaceFirst("/+$", "");
+    return "<p><a href=\"" + forHtml(base + notification.getClickAction()) + "\">Répondre</a></p>";
   }
 
   private String subject(NotificationType type, UserLanguage language) {
@@ -79,6 +92,7 @@ public class EmailNotificationChannel implements NotificationChannel {
                 case OFFER_ACCEPTED -> "Offre acceptée";
                 case OFFER_REJECTED -> "Offre refusée";
                 case CONTACT_UNLOCKED -> "Coordonnées acheteur disponibles";
+                case DEMAND_OUTCOME_FEEDBACK_REMINDER -> "Avez-vous trouvé votre pièce ?";
                 case SYSTEM_ANNOUNCEMENT -> "Information";
               };
           case MG ->
@@ -90,6 +104,7 @@ public class EmailNotificationChannel implements NotificationChannel {
                 case OFFER_ACCEPTED -> "Nekena ny tolotra";
                 case OFFER_REJECTED -> "Nolavina ny tolotra";
                 case CONTACT_UNLOCKED -> "Azo jerena ny mombamomba ny mpividy";
+                case DEMAND_OUTCOME_FEEDBACK_REMINDER -> "Nahita ny kojakoja tadiavinao ve ianao?";
                 case SYSTEM_ANNOUNCEMENT -> "Fampahafantarana";
               };
           case EN ->
@@ -101,6 +116,7 @@ public class EmailNotificationChannel implements NotificationChannel {
                 case OFFER_ACCEPTED -> "Offer accepted";
                 case OFFER_REJECTED -> "Offer rejected";
                 case CONTACT_UNLOCKED -> "Buyer contact details available";
+                case DEMAND_OUTCOME_FEEDBACK_REMINDER -> "Did you find your part?";
                 case SYSTEM_ANNOUNCEMENT -> "Information";
               };
         };

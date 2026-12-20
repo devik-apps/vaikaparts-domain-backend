@@ -769,6 +769,66 @@ paths:
           $ref: '#/components/responses/Forbidden'
         500:
           $ref: '#/components/responses/InternalServer'
+  /researchers/me/demand-outcome-feedback:
+    get:
+      operationId: listMyDemandOutcomeFeedback
+      tags: [Researchers]
+      summary: List unanswered demand outcome questions
+      description: Returns feedback prompts for demands owned by the authenticated researcher.
+      responses:
+        200:
+          description: Pending outcome questions.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/DemandOutcomeFeedbackResponse'
+        401:
+          $ref: '#/components/responses/Unauthorized'
+        403:
+          $ref: '#/components/responses/Forbidden'
+  /demands/{demandId}/outcome-feedback:
+    parameters:
+      - name: demandId
+        in: path
+        required: true
+        schema: {type: string}
+    get:
+      operationId: getDemandOutcomeFeedback
+      tags: [Demands]
+      summary: Retrieve outcome question for a demand
+      responses:
+        200:
+          description: Current outcome answers.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DemandOutcomeFeedbackResponse'
+        404:
+          $ref: '#/components/responses/NotFound'
+    patch:
+      operationId: answerDemandOutcomeFeedback
+      tags: [Demands]
+      summary: Record whether the part was found or VaikaParts helped
+      description: Send exactly one of `found` or `helped_by_vaikaparts`. A found answer closes the demand as SATISFIED. `helped_by_vaikaparts` is available after a positive found answer.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DemandOutcomeFeedbackAnswer'
+      responses:
+        200:
+          description: Updated outcome feedback.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DemandOutcomeFeedbackResponse'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        404:
+          $ref: '#/components/responses/NotFound'
   /researchers/{researcherId}:
     get:
       operationId: getResearcherById
@@ -2145,8 +2205,23 @@ components:
       description: Physical condition of automotive part
     NotificationType:
       type: string
-      enum: [DEMAND_PUBLISHED, DEMAND_UPDATED, OFFER_PUBLISHED, OFFER_ACCEPTED, OFFER_REJECTED, DEMAND_CANCELED, CONTACT_UNLOCKED, SYSTEM_ANNOUNCEMENT]
+      enum: [DEMAND_PUBLISHED, DEMAND_UPDATED, OFFER_PUBLISHED, OFFER_ACCEPTED, OFFER_REJECTED, DEMAND_CANCELED, CONTACT_UNLOCKED, SYSTEM_ANNOUNCEMENT, DEMAND_OUTCOME_FEEDBACK_REMINDER]
       description: Notification event type
+    DemandOutcomeFeedbackResponse:
+      type: object
+      required: [demand_id, demand_title, found, status]
+      properties:
+        demand_id: {type: string}
+        demand_title: {type: string}
+        photo_url: {type: string, nullable: true}
+        found: {type: boolean, nullable: true}
+        helped_by_vaikaparts: {type: boolean, nullable: true}
+        status: {type: string}
+    DemandOutcomeFeedbackAnswer:
+      type: object
+      properties:
+        found: {type: boolean}
+        helped_by_vaikaparts: {type: boolean}
     NotificationChannel:
       type: string
       enum: [IN_APP, EMAIL, SMS, PUSH]
