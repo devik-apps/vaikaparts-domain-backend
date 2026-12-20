@@ -26,9 +26,7 @@ public class DemandOutcomeFeedbackService {
   @Transactional(readOnly = true)
   public List<DemandOutcomeFeedbackResponse> listMine() {
     var researcher = currentResearcher();
-    return feedbackRepository
-        .findPendingForResearcher(researcher.getId())
-        .stream()
+    return feedbackRepository.findPendingForResearcher(researcher.getId()).stream()
         .map(this::toResponse)
         .toList();
   }

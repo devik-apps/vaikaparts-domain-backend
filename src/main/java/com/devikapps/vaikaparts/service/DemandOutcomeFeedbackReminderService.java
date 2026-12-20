@@ -36,8 +36,7 @@ public class DemandOutcomeFeedbackReminderService {
     feedback.setId(randomUUID().toString());
     feedback.setDemand(demand);
     feedback.setResearcher(unlock.getBuyer());
-    feedback.setReminderScheduledAt(
-        LocalDateTime.now().plusHours(Math.max(0, reminderDelayHours)));
+    feedback.setReminderScheduledAt(LocalDateTime.now().plusHours(Math.max(0, reminderDelayHours)));
     repository.save(feedback);
   }
 

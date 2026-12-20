@@ -22,8 +22,7 @@ public interface DemandOutcomeFeedbackRepository
         AND (feedback.found IS NULL OR (feedback.found = true AND feedback.helpedByVaikaparts IS NULL))
       ORDER BY feedback.reminderScheduledAt ASC
       """)
-  List<JDemandOutcomeFeedback> findPendingForResearcher(
-      @Param("researcherId") String researcherId);
+  List<JDemandOutcomeFeedback> findPendingForResearcher(@Param("researcherId") String researcherId);
 
   List<JDemandOutcomeFeedback>
       findByReminderScheduledAtLessThanEqualAndReminderDeliveredAtIsNullAndFoundIsNull(
