@@ -25,6 +25,7 @@ public class ManualContactUnlockService {
   private final ContactUnlockRepository repository;
   private final NotificationService notificationService;
   private final UserService userService;
+  private final ContactReleaseService contactReleaseService;
 
   @Transactional
   public ContactUnlockResponse confirm(
@@ -58,7 +59,9 @@ public class ManualContactUnlockService {
     unlock.setReviewedBy(manager.getId());
     unlock.setManualPaymentReference(trimToNull(paymentReference));
     unlock.setReviewNote(trimToNull(reviewNote));
-    return response(repository.save(unlock));
+    var saved = repository.save(unlock);
+    contactReleaseService.scheduleOutcomeFeedback(saved);
+    return response(saved);
   }
 
   @Transactional(readOnly = true)
