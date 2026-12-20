@@ -75,7 +75,10 @@ public class EmailNotificationChannel implements NotificationChannel {
     if (notification.getNotificationType() != NotificationType.DEMAND_OUTCOME_FEEDBACK_REMINDER
         || notification.getClickAction() == null
         || !notification.getClickAction().startsWith("/")) return "";
-    var base = frontendBaseUrl == null ? "https://vaikaparts.com" : frontendBaseUrl.replaceFirst("/+$", "");
+    var base =
+        frontendBaseUrl == null
+            ? "https://vaikaparts.com"
+            : frontendBaseUrl.replaceFirst("/+$", "");
     return "<p><a href=\"" + forHtml(base + notification.getClickAction()) + "\">Répondre</a></p>";
   }
 
