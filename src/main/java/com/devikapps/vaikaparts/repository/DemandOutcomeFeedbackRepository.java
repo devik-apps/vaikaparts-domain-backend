@@ -11,13 +11,21 @@ import org.springframework.data.repository.query.Param;
 public interface DemandOutcomeFeedbackRepository
     extends JpaRepository<JDemandOutcomeFeedback, String> {
   Optional<JDemandOutcomeFeedback> findByDemandId(String demandId);
-  Optional<JDemandOutcomeFeedback> findByDemandIdAndResearcherId(String demandId, String researcherId);
-  @Query("""
+
+  Optional<JDemandOutcomeFeedback> findByDemandIdAndResearcherId(
+      String demandId, String researcherId);
+
+  @Query(
+      """
       SELECT feedback FROM JDemandOutcomeFeedback feedback
       WHERE feedback.researcher.id = :researcherId
         AND (feedback.found IS NULL OR (feedback.found = true AND feedback.helpedByVaikaparts IS NULL))
       ORDER BY feedback.reminderScheduledAt ASC
       """)
-  List<JDemandOutcomeFeedback> findPendingForResearcher(@Param("researcherId") String researcherId);
-  List<JDemandOutcomeFeedback> findByReminderScheduledAtLessThanEqualAndReminderDeliveredAtIsNullAndFoundIsNull(LocalDateTime now);
+  List<JDemandOutcomeFeedback> findPendingForResearcher(
+      @Param("researcherId") String researcherId);
+
+  List<JDemandOutcomeFeedback>
+      findByReminderScheduledAtLessThanEqualAndReminderDeliveredAtIsNullAndFoundIsNull(
+          LocalDateTime now);
 }

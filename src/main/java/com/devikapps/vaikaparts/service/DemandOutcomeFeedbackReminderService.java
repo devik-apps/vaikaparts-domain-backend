@@ -7,6 +7,7 @@ import com.devikapps.vaikaparts.endpoint.rest.controller.model.NotificationReque
 import com.devikapps.vaikaparts.repository.DemandOutcomeFeedbackRepository;
 import com.devikapps.vaikaparts.repository.model.exchange.JContactUnlock;
 import com.devikapps.vaikaparts.repository.model.exchange.JDemandOutcomeFeedback;
+import com.devikapps.vaikaparts.service.notification.NotificationService;
 import java.time.LocalDateTime;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -28,12 +29,15 @@ public class DemandOutcomeFeedbackReminderService {
   @Transactional
   public void scheduleAfterFirstReleasedContact(JContactUnlock unlock) {
     var demand = unlock.getOffer().getDemand();
-    if (repository.findByDemandId(demand.getId()).isPresent()) return;
+    if (repository.findByDemandId(demand.getId()).isPresent()) {
+      return;
+    }
     var feedback = new JDemandOutcomeFeedback();
     feedback.setId(randomUUID().toString());
     feedback.setDemand(demand);
-    feedback.setResearcher((com.devikapps.vaikaparts.repository.model.user.JResearcher) unlock.getBuyer());
-    feedback.setReminderScheduledAt(LocalDateTime.now().plusHours(Math.max(0, reminderDelayHours)));
+    feedback.setResearcher(unlock.getBuyer());
+    feedback.setReminderScheduledAt(
+        LocalDateTime.now().plusHours(Math.max(0, reminderDelayHours)));
     repository.save(feedback);
   }
 

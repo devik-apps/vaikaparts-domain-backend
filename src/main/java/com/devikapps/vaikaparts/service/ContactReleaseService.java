@@ -28,7 +28,8 @@ public class ContactReleaseService {
   @Transactional
   public JContactUnlock createFreeUnlock(JContactUnlock unlock) {
     var saved = repository.saveAndFlush(unlock);
-    if (saved.getStatus() == RELEASED) feedbackReminderService.scheduleAfterFirstReleasedContact(saved);
+    if (saved.getStatus() == RELEASED)
+      feedbackReminderService.scheduleAfterFirstReleasedContact(saved);
     notifySeller(saved);
     return saved;
   }
