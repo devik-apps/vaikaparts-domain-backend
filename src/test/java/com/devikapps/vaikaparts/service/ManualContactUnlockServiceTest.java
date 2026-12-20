@@ -34,7 +34,7 @@ class ManualContactUnlockServiceTest {
   @Mock private ContactUnlockRepository repository;
   @Mock private NotificationService notificationService;
   @Mock private UserService userService;
-  @Mock private DemandOutcomeFeedbackReminderService feedbackReminderService;
+  @Mock private ContactReleaseService contactReleaseService;
 
   private ManualContactUnlockService service;
   private JContactUnlock unlock;
@@ -66,7 +66,7 @@ class ManualContactUnlockServiceTest {
             .build();
     service =
         new ManualContactUnlockService(
-            repository, notificationService, userService, feedbackReminderService);
+            repository, notificationService, userService, contactReleaseService);
     when(userService.getCurrentManager()).thenReturn(JManager.builder().id("manager-id").build());
   }
 
