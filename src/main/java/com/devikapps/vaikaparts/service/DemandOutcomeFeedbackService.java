@@ -1,7 +1,6 @@
 package com.devikapps.vaikaparts.service;
 
 import static com.devikapps.vaikaparts.model.classifier.ContactUnlockStatus.RELEASED;
-import static java.util.UUID.randomUUID;
 
 import com.devikapps.vaikaparts.endpoint.rest.controller.model.DemandOutcomeFeedbackResponse;
 import com.devikapps.vaikaparts.exception.ResourceNotFoundException;
@@ -54,7 +53,8 @@ public class DemandOutcomeFeedbackService {
       if (found) demandService.markDemandSatisfiedByResearcher(demandId);
     } else {
       if (!Boolean.TRUE.equals(item.getFound())) {
-        throw new IllegalArgumentException("Report whether VaikaParts helped only after finding the part");
+        throw new IllegalArgumentException(
+            "Report whether VaikaParts helped only after finding the part");
       }
       if (!contactUnlockRepository.existsByBuyerIdAndOfferDemandIdAndStatus(
           currentResearcher().getId(), demandId, RELEASED)) {
@@ -69,7 +69,8 @@ public class DemandOutcomeFeedbackService {
   private JDemandOutcomeFeedback ownedFeedback(String demandId) {
     return feedbackRepository
         .findByDemandIdAndResearcherId(demandId, currentResearcher().getId())
-        .orElseThrow(() -> new ResourceNotFoundException("No feedback found for demand " + demandId));
+        .orElseThrow(
+            () -> new ResourceNotFoundException("No feedback found for demand " + demandId));
   }
 
   private JResearcher currentResearcher() {
@@ -88,6 +89,11 @@ public class DemandOutcomeFeedbackService {
         part == null ? List.<java.net.URL>of() : partMapper.toDomain(part).getImageUrls();
     var photo = imageUrls == null || imageUrls.isEmpty() ? null : imageUrls.get(0).toString();
     return new DemandOutcomeFeedbackResponse(
-        demand.getId(), title, photo, item.getFound(), item.getHelpedByVaikaparts(), demand.getStatus());
+        demand.getId(),
+        title,
+        photo,
+        item.getFound(),
+        item.getHelpedByVaikaparts(),
+        demand.getStatus());
   }
 }
