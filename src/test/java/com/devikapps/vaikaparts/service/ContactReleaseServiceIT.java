@@ -57,7 +57,8 @@ class ContactReleaseServiceIT {
             .provider("VANILLA_PAY")
             .status(PENDING)
             .build();
-    service = new ContactReleaseService(repository, notificationService, feedbackReminderService);
+    service =
+        new ContactReleaseService(repository, notificationService, feedbackReminderService);
   }
 
   @Test
