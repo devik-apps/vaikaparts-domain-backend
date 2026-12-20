@@ -32,6 +32,7 @@ class ContactReleaseServiceIT {
 
   @Mock private ContactUnlockRepository repository;
   @Mock private NotificationService notificationService;
+  @Mock private DemandOutcomeFeedbackReminderService feedbackReminderService;
 
   private ContactReleaseService service;
   private JContactUnlock unlock;
@@ -56,7 +57,7 @@ class ContactReleaseServiceIT {
             .provider("VANILLA_PAY")
             .status(PENDING)
             .build();
-    service = new ContactReleaseService(repository, notificationService);
+    service = new ContactReleaseService(repository, notificationService, feedbackReminderService);
   }
 
   @Test

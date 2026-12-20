@@ -341,6 +341,18 @@ public class DemandService {
   }
 
   @Transactional
+  public Demand markDemandSatisfiedByResearcher(String demandId) {
+    var researcher = researcherService.getCurrentResearcher();
+    var demand = findDemandByIdAndResearcherForUpdate(demandId, researcher.getId());
+    if (demand.getStatus() == PostStatus.SATISFIED) return demandMapper.toDomain(demand);
+    if (demand.getStatus() != PostStatus.PUBLISHED) {
+      throw new IllegalStateException("Only a published demand can be marked satisfied");
+    }
+    applyStatusUpdate(demand, PostStatus.SATISFIED);
+    return demandMapper.toDomain(demandRepository.save(demand));
+  }
+
+  @Transactional
   public Offer updateOfferOutcome(String demandId, String offerId, PostStatus outcome) {
     if (outcome != PostStatus.CLOSED && outcome != PostStatus.SATISFIED) {
       throw new IllegalArgumentException("Offer outcome must be CLOSED or SATISFIED");

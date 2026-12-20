@@ -23,10 +23,13 @@ public class ContactReleaseService {
 
   private final ContactUnlockRepository repository;
   private final NotificationService notificationService;
+  private final DemandOutcomeFeedbackReminderService feedbackReminderService;
 
   @Transactional
   public JContactUnlock createFreeUnlock(JContactUnlock unlock) {
     var saved = repository.saveAndFlush(unlock);
+    if (saved.getStatus() == RELEASED)
+      feedbackReminderService.scheduleAfterFirstReleasedContact(saved);
     notifySeller(saved);
     return saved;
   }
@@ -40,6 +43,11 @@ public class ContactReleaseService {
     if ("FREE".equals(unlock.getProvider()) && unlock.getStatus() == RELEASED) {
       notifySeller(unlock);
     }
+  }
+
+  @Transactional
+  public void scheduleOutcomeFeedback(JContactUnlock unlock) {
+    feedbackReminderService.scheduleAfterFirstReleasedContact(unlock);
   }
 
   @Transactional
@@ -109,6 +117,7 @@ public class ContactReleaseService {
     unlock.setUpdatedAt(now);
     unlock.setStatus(RELEASED);
     repository.save(unlock);
+    feedbackReminderService.scheduleAfterFirstReleasedContact(unlock);
     notifySeller(unlock);
   }
 
