@@ -161,6 +161,89 @@ paths:
           content:
             application/json:
               schema: {$ref: '#/components/schemas/PublicDemandPage'}
+  /v1/clarifications:
+    get:
+      tags: [Clarifications]
+      operationId: listClarificationThreads
+      summary: List clarification threads for the authenticated user
+      parameters:
+        - {$ref: '#/components/parameters/PageParam'}
+        - {$ref: '#/components/parameters/SizeParam'}
+      responses:
+        '200':
+          description: Clarification threads ordered by latest activity
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ClarificationThreadPage'}
+  /v1/clarifications/{threadId}/messages:
+    get:
+      tags: [Clarifications]
+      operationId: listClarificationMessages
+      parameters:
+        - {name: threadId, in: path, required: true, schema: {$ref: '#/components/schemas/UUID'}}
+        - {$ref: '#/components/parameters/PageParam'}
+        - {$ref: '#/components/parameters/SizeParam'}
+      responses:
+        '200':
+          description: Chronological messages in the thread
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ClarificationMessagePage'}
+        '403': {description: User is not a participant}
+    post:
+      tags: [Clarifications]
+      operationId: addClarificationMessage
+      parameters:
+        - {name: threadId, in: path, required: true, schema: {$ref: '#/components/schemas/UUID'}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ClarificationMessageRequest'}
+      responses:
+        '201':
+          description: Message created
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ClarificationMessage'}
+        '403': {description: User is not allowed to reply}
+        '422': {description: Invalid body or contact information detected}
+  /v1/demands/{demandId}/clarifications:
+    post:
+      tags: [Clarifications]
+      operationId: createDemandClarification
+      parameters:
+        - {name: demandId, in: path, required: true, schema: {type: string}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ClarificationMessageRequest'}
+      responses:
+        '201':
+          description: Thread and first seller message created
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ClarificationThreadWithMessage'}
+        '422': {description: Invalid body or contact information detected}
+  /v1/offers/{offerId}/clarifications:
+    post:
+      tags: [Clarifications]
+      operationId: createOfferClarification
+      parameters:
+        - {name: offerId, in: path, required: true, schema: {type: string}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ClarificationMessageRequest'}
+      responses:
+        '201':
+          description: Thread and first researcher message created
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ClarificationThreadWithMessage'}
+        '422': {description: Invalid body or contact information detected}
   /v1/catalog/{itemId}/fraud-reports:
     post:
       tags: [Catalog]
@@ -2116,6 +2199,61 @@ components:
         total_pages: {type: integer}
         number: {type: integer}
         size: {type: integer}
+    ClarificationTopic:
+      type: string
+      enum: [PART_REFERENCE, VEHICLE_COMPATIBILITY, PART_CONDITION, AVAILABILITY, PRICE_DELIVERY, OTHER]
+    ClarificationMessageRequest:
+      type: object
+      required: [topic, body]
+      additionalProperties: false
+      properties:
+        topic: {$ref: '#/components/schemas/ClarificationTopic'}
+        body: {type: string, minLength: 1, maxLength: 500}
+    ClarificationMessage:
+      type: object
+      properties:
+        id: {$ref: '#/components/schemas/UUID'}
+        thread_id: {$ref: '#/components/schemas/UUID'}
+        topic: {$ref: '#/components/schemas/ClarificationTopic'}
+        body: {type: string, maxLength: 500}
+        author_id: {type: string}
+        author_name: {type: string}
+        created_at: {type: string, format: date-time}
+    ClarificationThread:
+      type: object
+      properties:
+        id: {$ref: '#/components/schemas/UUID'}
+        demand_id: {type: string}
+        offer_id: {type: string, nullable: true}
+        seller_id: {type: string}
+        seller_name: {type: string}
+        researcher_id: {type: string}
+        researcher_name: {type: string}
+        part_name: {type: string}
+        part_photo_url: {type: string, format: uri, nullable: true}
+        created_at: {type: string, format: date-time}
+        updated_at: {type: string, format: date-time}
+    ClarificationThreadPage:
+      type: object
+      properties:
+        content: {type: array, items: {$ref: '#/components/schemas/ClarificationThread'}}
+        total_elements: {type: integer, format: int64}
+        total_pages: {type: integer}
+        number: {type: integer}
+        size: {type: integer}
+    ClarificationMessagePage:
+      type: object
+      properties:
+        content: {type: array, items: {$ref: '#/components/schemas/ClarificationMessage'}}
+        total_elements: {type: integer, format: int64}
+        total_pages: {type: integer}
+        number: {type: integer}
+        size: {type: integer}
+    ClarificationThreadWithMessage:
+      type: object
+      properties:
+        thread: {$ref: '#/components/schemas/ClarificationThread'}
+        message: {$ref: '#/components/schemas/ClarificationMessage'}
     Dummy:
       type: object
       required: [id, description]
