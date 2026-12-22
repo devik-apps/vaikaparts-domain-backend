@@ -21,6 +21,7 @@ import com.devikapps.vaikaparts.model.exchange.Offer;
 import com.devikapps.vaikaparts.model.exchange.Part;
 import com.devikapps.vaikaparts.model.exchange.PartInfo;
 import com.devikapps.vaikaparts.model.user.Seller;
+import com.devikapps.vaikaparts.repository.ClarificationThreadRepository;
 import com.devikapps.vaikaparts.repository.DemandRepository;
 import com.devikapps.vaikaparts.repository.OfferRepository;
 import com.devikapps.vaikaparts.repository.model.exchange.JDemand;
@@ -35,6 +36,7 @@ import java.util.List;
 import lombok.RequiredArgsConstructor;
 import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -63,6 +65,13 @@ public class OfferService {
   private final Paginator paginator;
   private final BucketComponent bucketComponent;
   private final ImageUploader imageUploader;
+  private ClarificationThreadRepository clarificationThreadRepository;
+
+  @Autowired
+  void setClarificationThreadRepository(
+      ClarificationThreadRepository clarificationThreadRepository) {
+    this.clarificationThreadRepository = clarificationThreadRepository;
+  }
 
   @Transactional
   public Offer createOffer(String demandId, String description, RestPartInfo restPartInfo) {
@@ -99,6 +108,15 @@ public class OfferService {
     jOffer.getPartInfo().setPartImageBuckets(imageBucketKeys);
 
     var savedJOffer = offerRepository.saveAndFlush(jOffer);
+    if (clarificationThreadRepository != null) {
+      clarificationThreadRepository
+          .findByDemandIdAndSellerId(demandId, currentSeller.getId())
+          .ifPresent(
+              thread -> {
+                thread.setOffer(savedJOffer);
+                clarificationThreadRepository.save(thread);
+              });
+    }
     log.info("Successfully created offer with id: {}", forJava(savedJOffer.getId()));
 
     return mapOfferWithoutResearcherContact(savedJOffer);

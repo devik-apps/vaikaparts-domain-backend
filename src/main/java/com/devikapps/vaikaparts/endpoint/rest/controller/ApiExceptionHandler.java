@@ -13,6 +13,7 @@ import com.devikapps.vaikaparts.exception.bucket.BucketHealthCheckException;
 import com.devikapps.vaikaparts.exception.bucket.BucketOperationException;
 import com.devikapps.vaikaparts.exception.bucket.DirectoryUploadException;
 import com.devikapps.vaikaparts.exception.health.EmailHealthCheckException;
+import com.devikapps.vaikaparts.service.clarification.ClarificationClosedException;
 import jakarta.persistence.EntityNotFoundException;
 import jakarta.validation.ConstraintViolationException;
 import java.util.stream.Collectors;
@@ -53,6 +54,15 @@ import org.springframework.web.multipart.support.MissingServletRequestPartExcept
 @RequiredArgsConstructor
 @InfraGenerated
 public class ApiExceptionHandler {
+
+  @ExceptionHandler(ClarificationClosedException.class)
+  public ResponseEntity<ErrorResponse> handleClarificationClosed(
+      ClarificationClosedException ex, WebRequest request) {
+    var errorResponse =
+        ErrorResponse.of(
+            HttpStatus.CONFLICT, ex.getMessage(), getRequestPath(request), "CLARIFICATION_CLOSED");
+    return new ResponseEntity<>(errorResponse, HttpStatus.CONFLICT);
+  }
 
   @ExceptionHandler(PecuniaClientException.class)
   public ResponseEntity<ErrorResponse> handlePecuniaUnavailable(
