@@ -115,6 +115,8 @@ tags:
     description: File upload operations
   - name: Notifications
     description: All about notifications
+  - name: Clarifications
+    description: Seller and researcher clarification threads
 paths:
   /sellers:
     get:
