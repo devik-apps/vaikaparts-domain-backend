@@ -60,6 +60,25 @@ class ClarificationRepositoryIT extends FacadeIT {
     assertEquals("chronological-later", messages.getContent().get(1).getId());
   }
 
+  @Test
+  void associates_later_offer_and_rejects_offer_from_another_pair() {
+    var researcher = researcher("association-researcher");
+    var seller = seller("association-seller");
+    var demand = demand("association-demand", researcher);
+    var offer = offer("association-offer", demand, seller);
+    var thread = thread("association-thread", demand, seller, researcher, null);
+    threadRepository.saveAndFlush(thread);
+
+    thread.setOffer(offer);
+    threadRepository.saveAndFlush(thread);
+    assertEquals(offer.getId(), threadRepository.findById(thread.getId()).orElseThrow().getOffer().getId());
+
+    var otherSeller = seller("association-other-seller");
+    var otherOffer = offer("association-other-offer", demand, otherSeller);
+    thread.setOffer(otherOffer);
+    assertThrows(DataIntegrityViolationException.class, () -> threadRepository.saveAndFlush(thread));
+  }
+
   private JClarificationMessage message(String id, JClarificationThread thread, String senderId, ClarificationTopic topic, String body, int seconds) {
     var sender = userRepository.getReferenceById(senderId);
     return JClarificationMessage.builder().id(id).thread(thread).sender(sender).topic(topic).body(body)
@@ -82,6 +101,11 @@ class ClarificationRepositoryIT extends FacadeIT {
     return userRepository.saveAndFlush(JResearcher.builder().id(id).supabaseUserId(id + "-supabase").name(id)
         .email(id + "@example.com").phoneNumber("+261340000001").userType(RESEARCHER).status(ENABLED)
         .createdAt(now).updatedAt(now).build());
+  }
+
+  private JOffer offer(String id, JDemand demand, JSeller seller) {
+    return offerRepository.saveAndFlush(JOffer.builder().id(id).demand(demand).seller(seller)
+        .description("offer").status(PUBLISHED).createdAt(LocalDateTime.now()).updatedAt(LocalDateTime.now()).build());
   }
 
   private JSeller seller(String id) {

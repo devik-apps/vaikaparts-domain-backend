@@ -41,7 +41,7 @@ public class JClarificationThread {
   private JResearcher researcher;
 
   @ManyToOne(fetch = FetchType.LAZY)
-  @JoinColumn(name = "offer_id", updatable = false)
+  @JoinColumn(name = "offer_id")
   private JOffer offer;
 
   @Column(name = "created_at", nullable = false)
