@@ -1,3 +1,5 @@
+CREATE UNIQUE INDEX uq_offers_id_demand_seller ON offers (id, demand_id, seller_id);
+
 CREATE TABLE clarification_threads
 (
     id            VARCHAR(36)  PRIMARY KEY,
@@ -11,7 +13,8 @@ CREATE TABLE clarification_threads
     CONSTRAINT fk_clarification_thread_demand FOREIGN KEY (demand_id) REFERENCES demands (id),
     CONSTRAINT fk_clarification_thread_seller FOREIGN KEY (seller_id) REFERENCES sellers (id),
     CONSTRAINT fk_clarification_thread_researcher FOREIGN KEY (researcher_id) REFERENCES researchers (id),
-    CONSTRAINT fk_clarification_thread_offer FOREIGN KEY (offer_id) REFERENCES offers (id)
+    CONSTRAINT fk_clarification_thread_offer FOREIGN KEY (offer_id, demand_id, seller_id)
+        REFERENCES offers (id, demand_id, seller_id)
 );
 
 CREATE TABLE clarification_messages
