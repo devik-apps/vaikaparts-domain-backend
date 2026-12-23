@@ -34,6 +34,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.context.request.ServletWebRequest;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.multipart.support.MissingServletRequestPartException;
 
 /**
@@ -292,6 +293,24 @@ public class ApiExceptionHandler {
             "Malformed JSON request",
             getRequestPath(request),
             "MALFORMED_JSON");
+
+    return new ResponseEntity<>(errorResponse, HttpStatus.BAD_REQUEST);
+  }
+
+  @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+  public ResponseEntity<ErrorResponse> handleMethodArgumentTypeMismatch(
+      MethodArgumentTypeMismatchException ex, WebRequest request) {
+    log.warn(
+        "Invalid value for parameter '{}' at path: {}",
+        forJava(ex.getName()),
+        forJava(getRequestPath(request)));
+
+    var errorResponse =
+        ErrorResponse.of(
+            HttpStatus.BAD_REQUEST,
+            format("Invalid value for parameter '%s'", forJava(ex.getName())),
+            getRequestPath(request),
+            "INVALID_PARAMETER");
 
     return new ResponseEntity<>(errorResponse, HttpStatus.BAD_REQUEST);
   }
