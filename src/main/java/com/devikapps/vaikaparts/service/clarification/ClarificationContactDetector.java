@@ -22,7 +22,7 @@ public class ClarificationContactDetector {
   private static final Pattern HANDLE = Pattern.compile("@[a-z0-9_]{2,}", Pattern.CASE_INSENSITIVE);
   private static final Pattern PHONE =
       Pattern.compile(
-          "(?<![a-z0-9])(?:\\+|00)?(?:[0-9][\\s().\\-/]?){7,14}[0-9](?![a-z0-9])",
+          "(?<![a-z0-9])(?:\\+|00)?(?:[0-9][\\s\\p{Z}().\\-/]*){7,14}[0-9](?![a-z0-9])",
           Pattern.CASE_INSENSITIVE);
 
   public boolean containsContact(String text) {

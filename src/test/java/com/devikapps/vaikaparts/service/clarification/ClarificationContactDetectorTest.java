@@ -14,6 +14,9 @@ class ClarificationContactDetectorTest {
     assertTrue(detector.containsContact("Appelez le 032 12 345 67"));
     assertTrue(detector.containsContact("WhatsApp +261 32-12-345-67"));
     assertTrue(detector.containsContact("00 261 32 12 345 67"));
+    assertTrue(detector.containsContact("032---12...345///67"));
+    assertTrue(detector.containsContact("+261\t\t32 12\t345 67"));
+    assertTrue(detector.containsContact("０３２　　１２　３４５　６７"));
   }
 
   @Test

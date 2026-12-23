@@ -24,6 +24,7 @@ import com.devikapps.vaikaparts.service.UserService;
 import jakarta.persistence.EntityNotFoundException;
 import java.time.LocalDateTime;
 import lombok.RequiredArgsConstructor;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.security.authorization.AuthorizationDeniedException;
@@ -77,15 +78,19 @@ public class ClarificationService {
   public ClarificationThreadWithMessageResponse createFromDemand(
       String demandId, ClarificationMessageRequest request) {
     var user = currentUserOfType(UserType.SELLER);
-    validator.validate(request);
 
     // Serializing on the demand row makes the application-level lookup/create atomic even when
     // two requests race before the database unique constraint is reached.
     demandRepository
         .findByIdForUpdate(demandId)
         .orElseThrow(() -> new EntityNotFoundException(format("Demand %s not found", demandId)));
-    var demand = demandRepository.findByIdWithRelations(demandId).orElseThrow();
-    assertDemandOpen(demand);
+    var demand =
+        demandRepository
+            .findByIdWithRelations(demandId)
+            .orElseThrow(
+                () -> new EntityNotFoundException(format("Demand %s not found", demandId)));
+    assertDemandActive(demand);
+    validator.validate(request);
     var thread = threadRepository.findByDemandIdAndSellerId(demandId, user.getId()).orElse(null);
     if (thread == null) {
       thread =
@@ -108,7 +113,6 @@ public class ClarificationService {
   public ClarificationThreadWithMessageResponse createFromOffer(
       String offerId, ClarificationMessageRequest request) {
     var user = currentUserOfType(UserType.RESEARCHER);
-    validator.validate(request);
     var offer =
         offerRepository
             .findByIdWithRelations(offerId)
@@ -117,27 +121,10 @@ public class ClarificationService {
       throw new AuthorizationDeniedException(
           "Only the researcher who owns the demand can initiate clarification");
     }
-    assertDemandOpen(offer.getDemand());
-    assertOfferOpen(offer);
-    var thread =
-        threadRepository
-            .findByDemandIdAndSellerId(offer.getDemand().getId(), offer.getSeller().getId())
-            .orElseGet(
-                () ->
-                    threadRepository.save(
-                        JClarificationThread.builder()
-                            .id(randomUUID().toString())
-                            .demand(offer.getDemand())
-                            .seller(offer.getSeller())
-                            .researcher(offer.getDemand().getResearcher())
-                            .offer(offer)
-                            .createdAt(LocalDateTime.now())
-                            .updatedAt(LocalDateTime.now())
-                            .build()));
-    if (thread.getOffer() == null) {
-      thread.setOffer(offer);
-      thread = threadRepository.save(thread);
-    }
+    assertDemandActive(offer.getDemand());
+    assertOfferActive(offer);
+    validator.validate(request);
+    var thread = findOrCreateOfferThread(offer);
     var message = addMessage(thread, user, request);
     return new ClarificationThreadWithMessageResponse(
         toThreadResponse(thread), toMessageResponse(message));
@@ -147,12 +134,54 @@ public class ClarificationService {
   public ClarificationMessageResponse addMessage(
       String threadId, ClarificationMessageRequest request) {
     var user = userService.getCurrentUser();
-    validator.validate(request);
     var thread = findThread(threadId);
     assertParticipant(thread, user);
-    assertDemandOpen(thread.getDemand());
-    if (thread.getOffer() != null) assertOfferOpen(thread.getOffer());
+    assertDemandActive(thread.getDemand());
+    if (user.getUserType() == UserType.RESEARCHER) {
+      if (thread.getOffer() == null) {
+        throw new ClarificationClosedException("An active offer is required for researcher messages");
+      }
+      assertOfferActive(thread.getOffer());
+    }
+    validator.validate(request);
     return toMessageResponse(addMessage(thread, user, request));
+  }
+
+  private JClarificationThread findOrCreateOfferThread(JOffer offer) {
+    demandRepository
+        .findByIdForUpdate(offer.getDemand().getId())
+        .orElseThrow(
+            () ->
+                new EntityNotFoundException(
+                    format("Demand %s not found", offer.getDemand().getId())));
+
+    var existing =
+        threadRepository.findByDemandIdAndSellerId(offer.getDemand().getId(), offer.getSeller().getId());
+    if (existing.isPresent()) {
+      var thread = existing.get();
+      if (thread.getOffer() == null) {
+        thread.setOffer(offer);
+        thread = threadRepository.save(thread);
+      }
+      return thread;
+    }
+
+    try {
+      return threadRepository.saveAndFlush(
+          JClarificationThread.builder()
+              .id(randomUUID().toString())
+              .demand(offer.getDemand())
+              .seller(offer.getSeller())
+              .researcher(offer.getDemand().getResearcher())
+              .offer(offer)
+              .createdAt(LocalDateTime.now())
+              .updatedAt(LocalDateTime.now())
+              .build());
+    } catch (DataIntegrityViolationException concurrentCreate) {
+      return threadRepository
+          .findByDemandIdAndSellerId(offer.getDemand().getId(), offer.getSeller().getId())
+          .orElseThrow(() -> concurrentCreate);
+    }
   }
 
   private JClarificationMessage addMessage(
@@ -189,30 +218,27 @@ public class ClarificationService {
   }
 
   private void assertParticipant(JClarificationThread thread, JUser user) {
-    if (!thread.getSeller().getId().equals(user.getId())
-        && !thread.getResearcher().getId().equals(user.getId())) {
+    boolean isSeller =
+        user.getUserType() == UserType.SELLER && thread.getSeller().getId().equals(user.getId());
+    boolean isResearcher =
+        user.getUserType() == UserType.RESEARCHER
+            && thread.getResearcher().getId().equals(user.getId());
+    if (!isSeller && !isResearcher) {
       throw new AuthorizationDeniedException(
           "User is not a participant in this clarification thread");
     }
   }
 
-  private void assertDemandOpen(JDemand demand) {
-    if (isClosed(demand.getStatus())) {
-      throw new ClarificationClosedException("Demand is closed");
+  private void assertDemandActive(JDemand demand) {
+    if (demand.getStatus() != PostStatus.PUBLISHED) {
+      throw new ClarificationClosedException("Demand is not open");
     }
   }
 
-  private void assertOfferOpen(JOffer offer) {
-    if (isClosed(offer.getStatus())) {
-      throw new ClarificationClosedException("Offer is closed");
+  private void assertOfferActive(JOffer offer) {
+    if (offer.getStatus() != PostStatus.PUBLISHED) {
+      throw new ClarificationClosedException("Offer is not active");
     }
-  }
-
-  private boolean isClosed(PostStatus status) {
-    return status == PostStatus.CANCELED
-        || status == PostStatus.CLOSED
-        || status == PostStatus.SATISFIED
-        || status == PostStatus.SUSPENDED;
   }
 
   private PageRequest pageable(Integer page, Integer size, Sort sort) {
