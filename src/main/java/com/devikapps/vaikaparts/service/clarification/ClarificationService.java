@@ -24,6 +24,7 @@ import com.devikapps.vaikaparts.service.UserService;
 import jakarta.persistence.EntityNotFoundException;
 import java.time.LocalDateTime;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -41,6 +42,12 @@ public class ClarificationService {
   private final OfferRepository offerRepository;
   private final UserService userService;
   private final ClarificationMessageValidator validator;
+  private ClarificationThreadCreationService threadCreationService;
+
+  @Autowired
+  void setThreadCreationService(ClarificationThreadCreationService threadCreationService) {
+    this.threadCreationService = threadCreationService;
+  }
 
   @Transactional(readOnly = true)
   public ClarificationThreadPageResponse listThreads(Integer page, Integer size) {
@@ -148,40 +155,27 @@ public class ClarificationService {
   }
 
   private JClarificationThread findOrCreateOfferThread(JOffer offer) {
-    demandRepository
-        .findByIdForUpdate(offer.getDemand().getId())
-        .orElseThrow(
-            () ->
-                new EntityNotFoundException(
-                    format("Demand %s not found", offer.getDemand().getId())));
-
-    var existing =
-        threadRepository.findByDemandIdAndSellerId(offer.getDemand().getId(), offer.getSeller().getId());
-    if (existing.isPresent()) {
-      var thread = existing.get();
-      if (thread.getOffer() == null) {
-        thread.setOffer(offer);
-        thread = threadRepository.save(thread);
-      }
-      return thread;
-    }
-
     try {
-      return threadRepository.saveAndFlush(
-          JClarificationThread.builder()
-              .id(randomUUID().toString())
-              .demand(offer.getDemand())
-              .seller(offer.getSeller())
-              .researcher(offer.getDemand().getResearcher())
-              .offer(offer)
-              .createdAt(LocalDateTime.now())
-              .updatedAt(LocalDateTime.now())
-              .build());
+      return threadCreationService().findOrCreate(offer);
     } catch (DataIntegrityViolationException concurrentCreate) {
-      return threadRepository
-          .findByDemandIdAndSellerId(offer.getDemand().getId(), offer.getSeller().getId())
-          .orElseThrow(() -> concurrentCreate);
+      // The REQUIRES_NEW creation transaction has rolled back before this catch block runs, so
+      // this recovery query is not executed against a rollback-only EntityManager.
+      try {
+        return threadCreationService().findExisting(
+            offer.getDemand().getId(), offer.getSeller().getId());
+      } catch (EntityNotFoundException missingWinner) {
+        throw concurrentCreate;
+      }
     }
+  }
+
+  private ClarificationThreadCreationService threadCreationService() {
+    if (threadCreationService == null) {
+      // Unit callers that construct this service directly do not have Spring's transactional
+      // proxy; production always receives the proxied bean through the setter above.
+      threadCreationService = new ClarificationThreadCreationService(threadRepository, demandRepository);
+    }
+    return threadCreationService;
   }
 
   private JClarificationMessage addMessage(

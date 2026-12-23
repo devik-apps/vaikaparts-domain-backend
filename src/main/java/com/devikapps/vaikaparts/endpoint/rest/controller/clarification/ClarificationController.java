@@ -6,7 +6,6 @@ import com.devikapps.vaikaparts.endpoint.rest.controller.model.clarification.Cla
 import com.devikapps.vaikaparts.endpoint.rest.controller.model.clarification.ClarificationThreadPageResponse;
 import com.devikapps.vaikaparts.endpoint.rest.controller.model.clarification.ClarificationThreadWithMessageResponse;
 import com.devikapps.vaikaparts.service.clarification.ClarificationService;
-import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -42,21 +41,21 @@ public class ClarificationController {
   @PostMapping("/clarifications/{threadId}/messages")
   @ResponseStatus(HttpStatus.CREATED)
   public ClarificationMessageResponse addMessage(
-      @PathVariable String threadId, @Valid @RequestBody ClarificationMessageRequest request) {
+      @PathVariable String threadId, @RequestBody ClarificationMessageRequest request) {
     return clarificationService.addMessage(threadId, request);
   }
 
   @PostMapping("/demands/{demandId}/clarifications")
   @ResponseStatus(HttpStatus.CREATED)
   public ClarificationThreadWithMessageResponse createFromDemand(
-      @PathVariable String demandId, @Valid @RequestBody ClarificationMessageRequest request) {
+      @PathVariable String demandId, @RequestBody ClarificationMessageRequest request) {
     return clarificationService.createFromDemand(demandId, request);
   }
 
   @PostMapping("/offers/{offerId}/clarifications")
   @ResponseStatus(HttpStatus.CREATED)
   public ClarificationThreadWithMessageResponse createFromOffer(
-      @PathVariable String offerId, @Valid @RequestBody ClarificationMessageRequest request) {
+      @PathVariable String offerId, @RequestBody ClarificationMessageRequest request) {
     return clarificationService.createFromOffer(offerId, request);
   }
 }

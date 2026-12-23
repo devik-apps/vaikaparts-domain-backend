@@ -10,6 +10,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import com.devikapps.vaikaparts.conf.FacadeIT;
 import com.devikapps.vaikaparts.model.clarification.ClarificationTopic;
+import com.devikapps.vaikaparts.service.clarification.ClarificationThreadCreationService;
 import com.devikapps.vaikaparts.repository.model.clarification.JClarificationMessage;
 import com.devikapps.vaikaparts.repository.model.clarification.JClarificationThread;
 import com.devikapps.vaikaparts.repository.model.exchange.JDemand;
@@ -18,6 +19,8 @@ import com.devikapps.vaikaparts.repository.model.user.JResearcher;
 import com.devikapps.vaikaparts.repository.model.user.JSeller;
 import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -28,6 +31,7 @@ class ClarificationRepositoryIT extends FacadeIT {
   @Autowired private UserRepository userRepository;
   @Autowired private DemandRepository demandRepository;
   @Autowired private OfferRepository offerRepository;
+  @Autowired private ClarificationThreadCreationService threadCreationService;
 
   @Test
   void enforces_one_thread_per_demand_and_seller_and_allows_null_offer() {
@@ -77,6 +81,41 @@ class ClarificationRepositoryIT extends FacadeIT {
     var otherOffer = offer("association-other-offer", demand, otherSeller);
     thread.setOffer(otherOffer);
     assertThrows(DataIntegrityViolationException.class, () -> threadRepository.saveAndFlush(thread));
+  }
+
+  @Test
+  void serializes_concurrent_offer_thread_creation_to_one_thread() throws Exception {
+    var suffix = java.util.UUID.randomUUID().toString();
+    var researcher = researcher("concurrent-researcher-" + suffix);
+    var seller = seller("concurrent-seller-" + suffix);
+    var demand = demand("concurrent-demand-" + suffix, researcher);
+    var offer = offer("concurrent-offer-" + suffix, demand, seller);
+    var executor = Executors.newFixedThreadPool(2);
+    try {
+      var start = new java.util.concurrent.CountDownLatch(1);
+      var first =
+          executor.submit(
+              () -> {
+                start.await();
+                return threadCreationService.findOrCreate(offer);
+              });
+      var second =
+          executor.submit(
+              () -> {
+                start.await();
+                return threadCreationService.findOrCreate(offer);
+              });
+      start.countDown();
+
+      var firstThread = first.get(20, TimeUnit.SECONDS);
+      var secondThread = second.get(20, TimeUnit.SECONDS);
+      assertEquals(firstThread.getId(), secondThread.getId());
+      assertEquals(
+          firstThread.getId(),
+          threadRepository.findByDemandIdAndSellerId(demand.getId(), seller.getId()).orElseThrow().getId());
+    } finally {
+      executor.shutdownNow();
+    }
   }
 
   private JClarificationMessage message(String id, JClarificationThread thread, String senderId, ClarificationTopic topic, String body, int seconds) {
