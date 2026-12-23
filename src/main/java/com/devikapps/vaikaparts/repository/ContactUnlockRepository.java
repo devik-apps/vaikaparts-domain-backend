@@ -7,14 +7,40 @@ import jakarta.persistence.LockModeType;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 @Repository
-public interface ContactUnlockRepository extends JpaRepository<JContactUnlock, String> {
+public interface ContactUnlockRepository
+    extends JpaRepository<JContactUnlock, String>, JpaSpecificationExecutor<JContactUnlock> {
+
+  @Override
+  @EntityGraph(attributePaths = {"offer", "offer.partInfo", "buyer", "seller"})
+  Page<JContactUnlock> findAll(Specification<JContactUnlock> spec, Pageable pageable);
+
+  @Query(
+      """
+      SELECT unlock.provider AS provider, unlock.status AS status, COUNT(unlock) AS total
+      FROM JContactUnlock unlock
+      GROUP BY unlock.provider, unlock.status
+      """)
+  List<ProviderStatusCount> countGroupedByProviderAndStatus();
+
+  interface ProviderStatusCount {
+    String getProvider();
+
+    ContactUnlockStatus getStatus();
+
+    long getTotal();
+  }
 
   @Lock(LockModeType.PESSIMISTIC_WRITE)
   @Query("SELECT unlock FROM JContactUnlock unlock WHERE unlock.unlockRequestId = :unlockRequestId")
