@@ -1710,18 +1710,84 @@ paths:
           $ref: '#/components/responses/InternalServer'
   /v1/admin/contact-unlocks:
     get:
-      operationId: listPendingManualContactUnlocks
+      operationId: listAdminContactUnlocks
       tags: [Admin]
-      summary: List manual Orange Money payments awaiting review
+      summary: List contact unlocks with filters and pagination
+      description: |
+        Returns contact unlock requests ordered by creation date descending, then
+        unlock request id ascending.
+
+        **Authorization**: Manager role required.
+      parameters:
+        - $ref: '#/components/parameters/PageParam'
+        - name: size
+          in: query
+          description: Number of items per page
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+        - name: category
+          in: query
+          description: Filter by unlock category (MANUAL, PAID, FREE)
+          schema:
+            $ref: '#/components/schemas/ContactUnlockCategory'
+        - name: status
+          in: query
+          description: Filter by unlock status
+          schema:
+            $ref: '#/components/schemas/ContactUnlockStatus'
+        - name: provider
+          in: query
+          description: Exact provider filter (e.g. MANUAL_ORANGE_MONEY, PAPI, VANILLA_PAY, FREE)
+          schema:
+            type: string
+        - name: q
+          in: query
+          description: Case-insensitive search on buyer, buyer phone, seller, offer title, request id and manual reference
+          schema:
+            type: string
+        - name: from
+          in: query
+          description: Inclusive lower bound on createdAt
+          schema:
+            $ref: '#/components/schemas/DateTime'
+        - name: to
+          in: query
+          description: Inclusive upper bound on createdAt
+          schema:
+            $ref: '#/components/schemas/DateTime'
       responses:
         200:
-          description: Pending manual contact unlocks.
+          description: Paginated contact unlocks.
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/ManualContactUnlockAdminResponse'
+                $ref: '#/components/schemas/AdminContactUnlockPageResponse'
+        400:
+          $ref: '#/components/responses/BadRequest'
+        401:
+          $ref: '#/components/responses/Unauthorized'
+        403:
+          $ref: '#/components/responses/Forbidden'
+  /v1/admin/contact-unlocks/stats:
+    get:
+      operationId: getAdminContactUnlockStats
+      tags: [Admin]
+      summary: Count contact unlocks by category and status
+      description: |
+        Counts released unlocks per category (manual, paid, free) and the other
+        request states. Only status RELEASED counts as released.
+
+        **Authorization**: Manager role required.
+      responses:
+        200:
+          description: Contact unlock counters.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminContactUnlockStatsResponse'
         401:
           $ref: '#/components/responses/Unauthorized'
         403:
@@ -2827,14 +2893,58 @@ components:
         review_note:
           type: string
           maxLength: 1000
-    ManualContactUnlockAdminResponse:
+    ContactUnlockCategory:
+      type: string
+      enum: [MANUAL, PAID, FREE]
+    ContactUnlockStatus:
+      type: string
+      enum: [PENDING, PENDING_MANUAL_REVIEW, RELEASED, FAILED, EXPIRED]
+    AdminContactUnlockResponse:
       type: object
-      required: [unlock_request_id, offer_id, buyer_id, buyer_name, buyer_phone_number, seller_id, status, created_at]
+      required: [unlock_request_id, provider, category, status, created_at, offer_id, buyer_id, seller_id]
       properties:
         unlock_request_id:
           type: string
+        provider:
+          type: string
+        category:
+          $ref: '#/components/schemas/ContactUnlockCategory'
+        status:
+          $ref: '#/components/schemas/ContactUnlockStatus'
+        payment_method:
+          type: string
+        payment_phone_number:
+          type: string
+        payment_amount:
+          type: number
+        payment_fee:
+          type: number
+        total_amount:
+          type: number
+        amount_due:
+          type: number
+        payment_reference:
+          type: string
+        payment_id:
+          type: string
+        review_note:
+          type: string
+        created_at:
+          $ref: '#/components/schemas/DateTime'
+        paid_at:
+          $ref: '#/components/schemas/DateTime'
+        released_at:
+          $ref: '#/components/schemas/DateTime'
+        reviewed_at:
+          $ref: '#/components/schemas/DateTime'
+        reviewed_by:
+          type: string
         offer_id:
           type: string
+        offer_title:
+          type: string
+        offer_price:
+          type: number
         buyer_id:
           type: string
         buyer_name:
@@ -2843,11 +2953,39 @@ components:
           type: string
         seller_id:
           type: string
-        status:
+        seller_name:
           type: string
-          enum: [PENDING_MANUAL_REVIEW]
-        created_at:
-          $ref: '#/components/schemas/DateTime'
+    AdminContactUnlockStatsResponse:
+      type: object
+      required: [released_total, released_manual, released_paid, released_free, pending_manual_review, pending_payment, failed, expired, total_requests]
+      properties:
+        released_total:
+          type: integer
+          format: int64
+        released_manual:
+          type: integer
+          format: int64
+        released_paid:
+          type: integer
+          format: int64
+        released_free:
+          type: integer
+          format: int64
+        pending_manual_review:
+          type: integer
+          format: int64
+        pending_payment:
+          type: integer
+          format: int64
+        failed:
+          type: integer
+          format: int64
+        expired:
+          type: integer
+          format: int64
+        total_requests:
+          type: integer
+          format: int64
     SellerContactResponse:
       type: object
       required: [name, phone_number, email]
@@ -3201,6 +3339,15 @@ components:
               type: array
               items:
                 $ref: '#/components/schemas/Demand'
+    AdminContactUnlockPageResponse:
+      allOf:
+        - $ref: '#/components/schemas/PageResponse'
+        - type: object
+          properties:
+            content:
+              type: array
+              items:
+                $ref: '#/components/schemas/AdminContactUnlockResponse'
     OfferPageResponse:
       allOf:
         - $ref: '#/components/schemas/PageResponse'
