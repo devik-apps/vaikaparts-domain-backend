@@ -2674,7 +2674,7 @@ components:
       description: >
         Payload for creating a new demand, submitted as multipart/form-data. Part fields use Spring dot-notation binding (e.g. `part.name`, `part.images`).
 
-      required: [description, part]
+      required: [part]
       properties:
         description:
           type: string
