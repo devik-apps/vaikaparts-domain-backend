@@ -261,7 +261,7 @@ class DemandControllerIT extends FacadeIT {
   }
 
   @Test
-  void should_return_400_when_description_is_blank() throws Exception {
+  void should_create_demand_when_description_is_blank() throws Exception {
     authenticateUser();
     mockMvc
         .perform(
@@ -273,7 +273,7 @@ class DemandControllerIT extends FacadeIT {
                 .param("part.carYear", String.valueOf(TEST_CAR_YEAR))
                 .param("part.partCategory", PartCategory.FOG_LIGHTS.name())
                 .contentType(MediaType.MULTIPART_FORM_DATA))
-        .andExpect(status().isBadRequest());
+        .andExpect(status().isCreated());
   }
 
   @Test
