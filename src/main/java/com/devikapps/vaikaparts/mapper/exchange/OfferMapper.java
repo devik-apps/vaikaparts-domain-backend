@@ -32,6 +32,17 @@ public interface OfferMapper {
   @Mapping(source = "demand", target = "demand")
   Offer toDomain(JOffer jOffer);
 
+  @Mapping(
+      source = "attachedPhotoBucketKeys",
+      target = "attachedPhotosUrls",
+      qualifiedByName = "toUrlList")
+  @Mapping(source = "seller.id", target = "sellerId")
+  @Mapping(source = "seller.name", target = "sellerMaskedName")
+  @Mapping(source = "seller", target = "sellerVerified", qualifiedByName = "sellerVerified")
+  @Mapping(source = "partInfo", target = "partsInfo")
+  @Mapping(source = "demand", target = "demand")
+  Offer toDomainForManager(JOffer jOffer);
+
   @Mapping(target = "attachedPhotoBucketKeys", ignore = true)
   @Mapping(source = "sellerId", target = "seller")
   @Mapping(target = "demand", ignore = true)
