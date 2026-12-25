@@ -177,7 +177,7 @@ public class OfferService {
 
     return currentUser.getUserType() == UserType.SELLER
         ? mapOfferWithoutResearcherContact(updatedJOffer)
-        : offerMapper.toDomain(updatedJOffer);
+        : offerMapper.toDomainForManager(updatedJOffer);
   }
 
   @Transactional
@@ -286,7 +286,7 @@ public class OfferService {
     jOffer.setUpdatedAt(LocalDateTime.now());
     var updatedOffer = offerRepository.save(jOffer);
     deletePhotosAfterCommit(imageKeysToRemove, jOffer.getId());
-    return offerMapper.toDomain(updatedOffer);
+    return offerMapper.toDomainForManager(updatedOffer);
   }
 
   private void publishOfferNotification(JOffer offer) {
@@ -349,7 +349,7 @@ public class OfferService {
         offer ->
             currentUser.getUserType() == UserType.SELLER
                 ? mapOfferWithoutResearcherContact(offer)
-                : offerMapper.toDomain(offer));
+                : offerMapper.toDomainForManager(offer));
   }
 
   @Transactional(readOnly = true)
@@ -377,7 +377,7 @@ public class OfferService {
         offer ->
             currentUser.getUserType() == UserType.SELLER
                 ? mapOfferWithoutResearcherContact(offer)
-                : offerMapper.toDomain(offer));
+                : offerMapper.toDomainForManager(offer));
   }
 
   @Transactional(readOnly = true)
