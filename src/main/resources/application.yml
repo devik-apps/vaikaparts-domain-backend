@@ -82,6 +82,9 @@ spring:
       max-request-size: 26MB
       file-size-threshold: 2MB
 management:
+  health:
+    mail:
+      enabled: ${HEALTH_EMAIL_CHECK_ENABLED:true}
   endpoints:
     web:
       exposure:
