@@ -22,6 +22,9 @@ notifications:
     befiana:
       base-url: ${BEFIANA_SMS_BASE_URL:}
       api-key: ${BEFIANA_SMS_API_KEY:}
+health:
+  email-check:
+    enabled: ${HEALTH_EMAIL_CHECK_ENABLED:true}
 contact-release:
   rabbit:
     retry:
