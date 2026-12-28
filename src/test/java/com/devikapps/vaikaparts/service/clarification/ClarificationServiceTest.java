@@ -255,6 +255,8 @@ class ClarificationServiceTest {
     when(demandRepository.findByIdForUpdate("demand-1")).thenReturn(Optional.of(demand));
     when(threadRepository.findByDemandIdAndSellerId("demand-1", "seller-1"))
         .thenReturn(Optional.empty(), Optional.of(existingThread));
+    when(threadRepository.findByIdWithResponseRelations("thread-existing"))
+        .thenReturn(Optional.of(existingThread));
     when(threadRepository.saveAndFlush(any()))
         .thenThrow(new org.springframework.dao.DataIntegrityViolationException("duplicate thread"));
     when(messageRepository.saveAndFlush(any())).thenReturn(message);

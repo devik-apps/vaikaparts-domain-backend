@@ -15,10 +15,12 @@ import com.devikapps.vaikaparts.repository.model.clarification.JClarificationMes
 import com.devikapps.vaikaparts.repository.model.clarification.JClarificationThread;
 import com.devikapps.vaikaparts.repository.model.exchange.JDemand;
 import com.devikapps.vaikaparts.repository.model.exchange.JOffer;
+import com.devikapps.vaikaparts.repository.model.exchange.JPart;
 import com.devikapps.vaikaparts.repository.model.user.JResearcher;
 import com.devikapps.vaikaparts.repository.model.user.JSeller;
 import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
+import java.util.List;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
@@ -81,6 +83,29 @@ class ClarificationRepositoryIT extends FacadeIT {
     var otherOffer = offer("association-other-offer", demand, otherSeller);
     thread.setOffer(otherOffer);
     assertThrows(DataIntegrityViolationException.class, () -> threadRepository.saveAndFlush(thread));
+  }
+
+  @Test
+  void loads_demand_part_photo_when_loading_thread_response_relations() {
+    var researcher = researcher("response-relations-researcher");
+    var seller = seller("response-relations-seller");
+    var demand = demand("response-relations-demand", researcher);
+    var part =
+        JPart.builder()
+            .id("response-relations-part")
+            .partName("Alternator")
+            .imageBuckets(List.of("alternator-photo"))
+            .demand(demand)
+            .build();
+    demand.setPart(part);
+    demandRepository.saveAndFlush(demand);
+    var offer = offer("response-relations-offer", demand, seller);
+    var thread = thread("response-relations-thread", demand, seller, researcher, offer);
+    threadRepository.saveAndFlush(thread);
+
+    var loaded = threadRepository.findByIdWithResponseRelations(thread.getId()).orElseThrow();
+
+    assertEquals("alternator-photo", loaded.getDemand().getPart().getImageBuckets().getFirst());
   }
 
   @Test

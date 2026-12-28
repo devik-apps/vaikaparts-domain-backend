@@ -131,7 +131,14 @@ public class ClarificationService {
     assertDemandActive(offer.getDemand());
     assertOfferActive(offer);
     validator.validate(request);
-    var thread = findOrCreateOfferThread(offer);
+    var createdThread = findOrCreateOfferThread(offer);
+    var thread =
+        threadRepository
+            .findByIdWithResponseRelations(createdThread.getId())
+            .orElseThrow(
+                () ->
+                    new EntityNotFoundException(
+                        format("Clarification thread %s not found", createdThread.getId())));
     var message = addMessage(thread, user, request);
     return new ClarificationThreadWithMessageResponse(
         toThreadResponse(thread), toMessageResponse(message));
