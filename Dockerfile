@@ -2,6 +2,7 @@ FROM gradle:8.10-jdk21-alpine AS build
 
 ARG GITHUB_ACTOR
 ARG GITHUB_TOKEN
+ARG VERSION=2.0.0
 
 WORKDIR /app
 
@@ -25,7 +26,7 @@ COPY src ./src
 
 RUN GITHUB_ACTOR=${GITHUB_ACTOR} \
     GITHUB_TOKEN=${GITHUB_TOKEN} \
-    ./gradlew bootJar --no-daemon -PskipClientPublish
+    ./gradlew bootJar --no-daemon -PskipClientPublish -PreleaseVersion=${VERSION}
 
 FROM eclipse-temurin:21-jre-alpine
 WORKDIR /app

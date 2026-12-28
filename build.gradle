@@ -10,7 +10,7 @@ plugins {
 
 java {
     group = 'com.devikapps'
-    version = '1.0.0'
+    version = providers.gradleProperty('releaseVersion').getOrElse('2.0.0')
     sourceCompatibility = '21'
     targetCompatibility = '21'
 }

@@ -113,7 +113,11 @@ The browser registers its subscription through the Domain API. The Next.js dispa
 
 The Docker image is multi-stage: Gradle/JDK 21 builds the JAR, then Eclipse Temurin JRE 21 runs it as a non-root user. The build needs access to the private Maven packages. `make docker-build` and `make docker-run` are available for local image work; `make docker-run` reads `.env`.
 
-The production deployment workflow is `.github/workflows/cd-deploy.yml`. It watches pushes to the branch named `prod`, builds and publishes an image to GHCR, then deploys it to the configured VPS. The current repository also has `production` and `preproduction` branches; a merge to `production` alone does not imply that this workflow runs. Confirm the branch promotion process before deploying.
+The production deployment workflow is `.github/workflows/cd-deploy.yml`. It deploys after the CI build succeeds for the `production` branch, publishes the image with the SemVer release tag, and then deploys it to the configured VPS. The old `prod` branch is obsolete.
+
+`.github/workflows/release-versioning.yml` versions only merged pull requests to `preproduction` and `production`. It creates immutable `vX.Y.Z-beta.N` tags for preproduction merges, then creates the stable `vX.Y.Z` tag and GitHub Release when the promoted code is merged to production. Conventional Commit PR titles determine the next version.
+
+The generated TypeScript client has an independent package version. After its preproduction publication, install the newest beta with `npm i @devik-apps/vaikaparts-gen@beta`; pin a beta or stable version with `npm i @devik-apps/vaikaparts-gen@X.Y.Z-beta.N` or `npm i @devik-apps/vaikaparts-gen@X.Y.Z`. The package is served by GitHub Packages and needs the scoped registry and authentication configured.
 
 The workflow expects GitHub secrets named `ENV_VARS`, `GHCR_PAT`, `VPS_SSH_KEY`, `SSH_KEY_PASSPHRASE`, `SSH_DOOR`, `VPS_ADDR`, and `VPS_DEPLOYER`. Store their values in GitHub Actions; do not copy them into the repository.
 
