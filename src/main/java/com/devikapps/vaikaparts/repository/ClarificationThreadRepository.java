@@ -22,13 +22,13 @@ public interface ClarificationThreadRepository extends JpaRepository<JClarificat
       left join fetch thread.researcher
       where thread.id = :threadId
       """)
-  Optional<JClarificationThread> findByIdWithResponseRelations(
-      @Param("threadId") String threadId);
+  Optional<JClarificationThread> findByIdWithResponseRelations(@Param("threadId") String threadId);
 
   Page<JClarificationThread> findBySellerIdOrResearcherIdOrderByUpdatedAtDesc(
       String sellerId, String researcherId, Pageable pageable);
 
-  @Query("""
+  @Query(
+      """
       select thread from JClarificationThread thread
       where thread.id = :threadId
         and (thread.seller.id = :userId or thread.researcher.id = :userId)
