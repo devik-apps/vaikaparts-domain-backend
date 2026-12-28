@@ -153,7 +153,8 @@ public class ClarificationService {
     assertDemandActive(thread.getDemand());
     if (user.getUserType() == UserType.RESEARCHER) {
       if (thread.getOffer() == null) {
-        throw new ClarificationClosedException("An active offer is required for researcher messages");
+        throw new ClarificationClosedException(
+            "An active offer is required for researcher messages");
       }
       assertOfferActive(thread.getOffer());
     }
@@ -168,8 +169,8 @@ public class ClarificationService {
       // The REQUIRES_NEW creation transaction has rolled back before this catch block runs, so
       // this recovery query is not executed against a rollback-only EntityManager.
       try {
-        return threadCreationService().findExisting(
-            offer.getDemand().getId(), offer.getSeller().getId());
+        return threadCreationService()
+            .findExisting(offer.getDemand().getId(), offer.getSeller().getId());
       } catch (EntityNotFoundException missingWinner) {
         throw concurrentCreate;
       }
@@ -180,7 +181,8 @@ public class ClarificationService {
     if (threadCreationService == null) {
       // Unit callers that construct this service directly do not have Spring's transactional
       // proxy; production always receives the proxied bean through the setter above.
-      threadCreationService = new ClarificationThreadCreationService(threadRepository, demandRepository);
+      threadCreationService =
+          new ClarificationThreadCreationService(threadRepository, demandRepository);
     }
     return threadCreationService;
   }
