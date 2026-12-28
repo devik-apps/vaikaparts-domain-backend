@@ -1,0 +1,140 @@
+name: Release versioning
+
+on:
+  push:
+    branches: [preproduction, production]
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+    branches: [preproduction, production]
+
+permissions:
+  contents: write
+  pull-requests: read
+
+jobs:
+  validate-conventional-commit:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Require a Conventional Commit title
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: node --input-type=module -e 'import { classify } from "./scripts/release-version.mjs"; classify(process.env.PR_TITLE, process.env.PR_BODY);'
+      - name: Test release version calculation
+        run: node scripts/test-release-version.mjs
+
+  resolve-merged-pr:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    outputs:
+      merged: ${{ steps.pr.outputs.merged }}
+      target: ${{ steps.pr.outputs.target }}
+      title_b64: ${{ steps.pr.outputs.title_b64 }}
+      body: ${{ steps.pr.outputs.body }}
+    steps:
+      - name: Find the merged pull request for this branch commit
+        id: pr
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          MERGE_SHA: ${{ github.sha }}
+          TARGET_BRANCH: ${{ github.ref_name }}
+        run: |
+          pull_requests=$(gh api "repos/${REPOSITORY}/commits/${MERGE_SHA}/pulls")
+          number=$(jq -r --arg target "$TARGET_BRANCH" --arg sha "$MERGE_SHA" '[.[] | select(.merged_at != null and .base.ref == $target and .merge_commit_sha == $sha)] | .[0].number // empty' <<< "$pull_requests")
+          if [ -z "$number" ]; then
+            echo "merged=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          pr=$(jq -c --argjson number "$number" '.[] | select(.number == $number)' <<< "$pull_requests")
+          title=$(jq -r '.title' <<< "$pr")
+          title_b64=$(printf '%s' "$title" | base64 -w0)
+          body=$(jq -r '.body // ""' <<< "$pr")
+          body_b64=$(printf '%s' "$body" | base64 -w0)
+          echo "merged=true" >> "$GITHUB_OUTPUT"
+          echo "target=$TARGET_BRANCH" >> "$GITHUB_OUTPUT"
+          echo "title_b64=$title_b64" >> "$GITHUB_OUTPUT"
+          echo "body=$body_b64" >> "$GITHUB_OUTPUT"
+
+  prerelease:
+    needs: resolve-merged-pr
+    if: needs.resolve-merged-pr.outputs.merged == 'true' && needs.resolve-merged-pr.outputs.target == 'preproduction'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Calculate beta version from the merged Conventional Commit
+        id: version
+        env:
+          PR_TITLE_B64: ${{ needs.resolve-merged-pr.outputs.title_b64 }}
+          PR_BODY_B64: ${{ needs.resolve-merged-pr.outputs.body }}
+          MERGE_SHA: ${{ github.sha }}
+        run: |
+          PR_TITLE=$(printf '%s' "$PR_TITLE_B64" | base64 --decode)
+          PR_BODY=$(printf '%s' "$PR_BODY_B64" | base64 --decode)
+          version=$(node scripts/release-version.mjs beta --prefix=v --baseline=2.0.0 --title="$PR_TITLE" --body="$PR_BODY" --sha="$MERGE_SHA")
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - name: Create immutable beta tag
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          MERGE_SHA: ${{ github.sha }}
+        run: |
+          tag="v${VERSION}"
+          existing=$(git rev-parse -q --verify "refs/tags/${tag}^{commit}" || true)
+          if [ -n "$existing" ]; then
+            test "$existing" = "$MERGE_SHA"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag "$tag" "$MERGE_SHA"
+          git push origin "$tag"
+
+  stable:
+    needs: resolve-merged-pr
+    if: needs.resolve-merged-pr.outputs.merged == 'true' && needs.resolve-merged-pr.outputs.target == 'production'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Resolve beta version promoted to production
+        id: version
+        env:
+          MERGE_SHA: ${{ github.sha }}
+        run: |
+          version=$(node scripts/release-version.mjs stable --prefix=v --baseline=2.0.0 --source="$MERGE_SHA")
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - name: Create stable tag and GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+          MERGE_SHA: ${{ github.sha }}
+        run: |
+          tag="v${VERSION}"
+          existing=$(git rev-parse -q --verify "refs/tags/${tag}^{commit}" || true)
+          if [ -n "$existing" ]; then
+            test "$existing" = "$MERGE_SHA"
+          else
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git tag "$tag" "$MERGE_SHA"
+            git push origin "$tag"
+          fi
+          gh release view "$tag" >/dev/null 2>&1 || gh release create "$tag" --target "$MERGE_SHA" --generate-notes
