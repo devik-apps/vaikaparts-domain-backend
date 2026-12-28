@@ -1,15 +1,12 @@
-name: CD - Deploy to Prod
+name: CD - Deploy to Production
 
 on:
-  push:
-    branches:
-      - prod
   workflow_run:
     workflows: [ "CI - Build" ]
     types:
       - completed
     branches:
-      - prod
+      - production
 
 jobs:
   verify-ci-status:
@@ -46,13 +43,22 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@0c366fd6a839edf440554fa01a7085ccba70ac98
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+
+      - name: Set up Node.js for release version resolution
+        uses: actions/setup-node@v6
+        with:
+          node-version: 24
 
       - name: Generate image metadata
         id: metadata
         run: |
           TIMESTAMP=$(date +%Y%m%d%H%M%S)
-          SHORT_SHA=$(echo ${{ github.sha }} | cut -c1-7)
-          VERSION="v1.0.${GITHUB_RUN_NUMBER}"
+          DEPLOY_SHA="${{ github.event.workflow_run.head_sha }}"
+          SHORT_SHA=$(echo "$DEPLOY_SHA" | cut -c1-7)
+          RELEASE_VERSION=$(node scripts/release-version.mjs stable --prefix=v --baseline=2.0.0 --source="$DEPLOY_SHA")
+          VERSION="v${RELEASE_VERSION}"
           IMAGE_ID="${TIMESTAMP}"
           IMAGE_NAME="ghcr.io/${{ github.repository_owner }}/vaikaparts-core-backend-${IMAGE_ID}"
           IMAGE_TAG="${VERSION}"
@@ -60,6 +66,7 @@ jobs:
           
           echo "timestamp=${TIMESTAMP}" >> $GITHUB_OUTPUT
           echo "version=${VERSION}" >> $GITHUB_OUTPUT
+          echo "release_version=${RELEASE_VERSION}" >> $GITHUB_OUTPUT
           echo "image_id=${IMAGE_ID}" >> $GITHUB_OUTPUT
           echo "image_name=${IMAGE_NAME}" >> $GITHUB_OUTPUT
           echo "image_tag=${IMAGE_TAG}" >> $GITHUB_OUTPUT
@@ -101,7 +108,7 @@ jobs:
           build-args: |
             BUILD_DATE=${{ steps.metadata.outputs.timestamp }}
             VCS_REF=${{ steps.metadata.outputs.short_sha }}
-            VERSION=${{ steps.metadata.outputs.version }}
+            VERSION=${{ steps.metadata.outputs.release_version }}
 
       - name: Verify Docker image integrity
         run: |
@@ -165,7 +172,7 @@ jobs:
           build-args: |
             BUILD_DATE=${{ steps.metadata.outputs.timestamp }}
             VCS_REF=${{ steps.metadata.outputs.short_sha }}
-            VERSION=${{ steps.metadata.outputs.version }}
+            VERSION=${{ steps.metadata.outputs.release_version }}
 
       - name: Verify image pushed successfully
         run: |

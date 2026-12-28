@@ -1,89 +1,146 @@
-name: CI - Publish Generated TypeScript Client
+name: Publish TypeScript client from promoted API changes
 
 on:
   push:
-    branches: [ "**" ]
-    paths:
-      - "doc/api.yaml"
-  workflow_dispatch:
+    branches: [preproduction, production]
+
+permissions:
+  contents: write
+  packages: write
+  pull-requests: read
 
 jobs:
-  publish:
+  resolve-merged-pr:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
-    permissions:
-      contents: write
-      packages: write
-
+    outputs:
+      merged: ${{ steps.pr.outputs.merged }}
+      target: ${{ steps.pr.outputs.target }}
+      title_b64: ${{ steps.pr.outputs.title_b64 }}
+      body: ${{ steps.pr.outputs.body }}
     steps:
-      - name: Checkout code
+      - name: Find the merged pull request for this branch commit
+        id: pr
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          MERGE_SHA: ${{ github.sha }}
+          TARGET_BRANCH: ${{ github.ref_name }}
+        run: |
+          pull_requests=$(gh api "repos/${REPOSITORY}/commits/${MERGE_SHA}/pulls")
+          number=$(jq -r --arg target "$TARGET_BRANCH" --arg sha "$MERGE_SHA" '[.[] | select(.merged_at != null and .base.ref == $target and .merge_commit_sha == $sha)] | .[0].number // empty' <<< "$pull_requests")
+          if [ -z "$number" ]; then
+            echo "merged=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          pr=$(jq -c --argjson number "$number" '.[] | select(.number == $number)' <<< "$pull_requests")
+          title=$(jq -r '.title' <<< "$pr")
+          title_b64=$(printf '%s' "$title" | base64 -w0)
+          body=$(jq -r '.body // ""' <<< "$pr")
+          body_b64=$(printf '%s' "$body" | base64 -w0)
+          echo "merged=true" >> "$GITHUB_OUTPUT"
+          echo "target=$TARGET_BRANCH" >> "$GITHUB_OUTPUT"
+          echo "title_b64=$title_b64" >> "$GITHUB_OUTPUT"
+          echo "body=$body_b64" >> "$GITHUB_OUTPUT"
+
+  publish:
+    needs: resolve-merged-pr
+    if: needs.resolve-merged-pr.outputs.merged == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout merged change
         uses: actions/checkout@v6
         with:
+          ref: ${{ github.sha }}
           fetch-depth: 0
 
+      - name: Check whether this merge changed the OpenAPI contract
+        id: api
+        env:
+          BEFORE_SHA: ${{ github.event.before }}
+          MERGE_SHA: ${{ github.sha }}
+        run: |
+          if git diff --quiet "$BEFORE_SHA" "$MERGE_SHA" -- doc/api.yaml; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Set up JDK 21
+        if: steps.api.outputs.changed == 'true'
         uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: 21
           cache: gradle
 
-      - name: Grant execute permission for Gradle wrapper
-        run: chmod +x gradlew
-
       - name: Set up Node.js
+        if: steps.api.outputs.changed == 'true'
         uses: actions/setup-node@v6
         with:
           node-version: 22
           registry-url: https://npm.pkg.github.com
 
-      - name: Cache Gradle dependencies
-        uses: actions/cache@v5
-        with:
-          path: |
-            ~/.gradle/caches
-            ~/.gradle/wrapper
-          key: ${{ runner.os }}-gradle-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
-          restore-keys: |
-            ${{ runner.os }}-gradle-
-
-      - name: Generate TypeScript client
-        run: ./gradlew generateTypeScriptClient -PskipClientPublish
-
-      - name: Grant execute permission for publish script
-        run: chmod +x .shell/publish-ts-client-to-github-package.sh
-
-      - name: Generate TypeScript client
-        run: ./gradlew generateTypeScriptClient -PskipClientPublish
-
-      - name: Fix barrel export collisions in generated TypeScript client
+      - name: Resolve TypeScript client version and dist-tag
+        if: steps.api.outputs.changed == 'true'
+        id: version
+        env:
+          BASE_BRANCH: ${{ needs.resolve-merged-pr.outputs.target }}
+          PR_TITLE_B64: ${{ needs.resolve-merged-pr.outputs.title_b64 }}
+          PR_BODY_B64: ${{ needs.resolve-merged-pr.outputs.body }}
+          MERGE_SHA: ${{ github.sha }}
         run: |
-          chmod +x .shell/fix-ts-client-barrel-exports.sh
-          bash .shell/fix-ts-client-barrel-exports.sh
+          PR_TITLE=$(printf '%s' "$PR_TITLE_B64" | base64 --decode)
+          PR_BODY=$(printf '%s' "$PR_BODY_B64" | base64 --decode)
+          if [ "$BASE_BRANCH" = "preproduction" ]; then
+            version=$(node scripts/release-version.mjs beta --prefix=client-ts-v --baseline=2.0.0 --title="$PR_TITLE" --body="$PR_BODY" --sha="$MERGE_SHA")
+            dist_tag=beta
+          elif [ "$BASE_BRANCH" = "production" ]; then
+            version=$(node scripts/release-version.mjs stable --prefix=client-ts-v --baseline=2.0.0 --source="$MERGE_SHA")
+            dist_tag=latest
+          else
+            echo "Unsupported release branch: $BASE_BRANCH" >&2
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "dist_tag=$dist_tag" >> "$GITHUB_OUTPUT"
+
+      - name: Generate TypeScript client
+        if: steps.api.outputs.changed == 'true'
+        run: ./gradlew generateTypeScriptClient -PskipClientPublish
+
+      - name: Fix barrel export collisions
+        if: steps.api.outputs.changed == 'true'
+        run: bash .shell/fix-ts-client-barrel-exports.sh
 
       - name: Install generated client dependencies
+        if: steps.api.outputs.changed == 'true'
         run: npm install --include=dev --ignore-scripts --no-audit --no-fund
         working-directory: build/generated/openapi-ts-client
 
-      - name: Publish TypeScript client to GitHub Packages
+      - name: Publish SDK with the matching dist-tag
+        if: steps.api.outputs.changed == 'true'
         run: bash .shell/publish-ts-client-to-github-package.sh
         env:
           GITHUB_ACTOR: ${{ github.actor }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_REPOSITORY: ${{ github.repository }}
+          RELEASE_VERSION: ${{ steps.version.outputs.version }}
+          NPM_DIST_TAG: ${{ steps.version.outputs.dist_tag }}
 
-      - name: Read published version
-        id: read_version
-        run: |
-          VERSION=$(cat build/published-ts-client-version.txt)
-          echo "version=${VERSION}" >> $GITHUB_OUTPUT
-          echo "Published version: ${VERSION}"
-
-      - name: Tag commit with published TypeScript client version
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          git tag "client-ts-v${{ steps.read_version.outputs.version }}" "${{ github.sha }}"
-          git push origin "client-ts-v${{ steps.read_version.outputs.version }}"
+      - name: Tag the source commit with the published SDK version
+        if: steps.api.outputs.changed == 'true'
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ steps.version.outputs.version }}
+          MERGE_SHA: ${{ github.sha }}
+        run: |
+          tag="client-ts-v${VERSION}"
+          existing=$(git rev-parse -q --verify "refs/tags/${tag}^{commit}" || true)
+          if [ -n "$existing" ]; then
+            test "$existing" = "$MERGE_SHA"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag "$tag" "$MERGE_SHA"
+          git push origin "$tag"
